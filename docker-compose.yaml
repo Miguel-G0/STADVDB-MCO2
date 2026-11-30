@@ -1,0 +1,20 @@
+services:
+  node1:
+    image: mysql:8.0
+    container_name: node1
+    environment: { MYSQL_ROOT_PASSWORD: rootpw, MYSQL_DATABASE: MCO2 }
+    ports: ["3307:3306"]
+    volumes: ["node1data:/var/lib/mysql", "./schema.sql:/docker-entrypoint-initdb.d/schema.sql"]
+  node2:
+    image: mysql:8.0
+    container_name: node2
+    environment: { MYSQL_ROOT_PASSWORD: rootpw, MYSQL_DATABASE: MCO2 }
+    ports: ["3308:3306"]
+    volumes: ["node2data:/var/lib/mysql", "./schema.sql:/docker-entrypoint-initdb.d/schema.sql"]
+  node3:
+    image: mysql:8.0
+    container_name: node3
+    environment: { MYSQL_ROOT_PASSWORD: rootpw, MYSQL_DATABASE: MCO2 }
+    ports: ["3309:3306"]
+    volumes: ["node3data:/var/lib/mysql", "./schema.sql:/docker-entrypoint-initdb.d/schema.sql"]
+volumes: { node1data: {}, node2data: {}, node3data: {} }
