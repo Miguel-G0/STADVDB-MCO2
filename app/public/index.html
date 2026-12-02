@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dutch Railway Data</title> 
+    <link rel="stylesheet" href="styles.css">
+    <link href='https://fonts.googleapis.com/css?family=Noto+Sans' rel='stylesheet'>
+</head>
+<body>
+    <main>
+        <div class="container">
+            <div class="header">
+                <h1>Dutch Railway Data</h1>
+                <p>Arrival delay and cancellations by station and date.</p>
+            </div>
+            <div class="isolation" id="isolation">
+                <h3>Isolation Levels</h3>
+                <select>
+                    <option value="read_uncommitted" id="read_uncommitted">Read Uncommitted</option>
+                    <option value="read_committed" id="read_committed">Read Committed</option>
+                    <option value="read_repeatable" id="read_repeatable">Read Repeatable</option>
+                    <option value="serializable" id="serializable">Serializable</option>
+                </select>
+            </div>
+            <div class="node-grp" id="nodes">
+                <div class="nodes" id="node1"> 
+                    <h3>Node 1</h3>
+                    <p>Central (all rows)</p>
+                    <div id="status1"></div>
+                    <div id="replication-amt1"></div>
+                    <div id="crash-recov1"></div>
+                </div>
+                <div class="nodes" id="node2">
+                    <h3>Node 2</h3>
+                    <p>Fragment (even keys)</p>
+                    <div id="status2"></div>
+                    <div id="replication-amt2"></div>
+                    <div id="crash-recov2"></div>
+                </div>
+                <div class="nodes" id="node3">
+                    <h3>Node 3</h3>
+                    <p>Fragment (odd keys)</p>
+                    <div id="status3"></div>
+                    <div id="replication-amt3"></div>
+                    <div id="crash-recov3"></div>
+                </div>
+            </div>
+            <div class="transactions" id="transactions">
+                <h3>Transactions</h3>
+                <div class="trans-row" id="row1">
+                    <span class="origin-node" id="origin_node"> 
+                        <p>Origin Node: </p>
+                        <select id="node_val">
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                        </select>
+                    </span>
+                    <span class="row-locks" id="row_locks">
+                        <p>Row Key: </p>
+                        <input id="key" size="14" placeholder="stop_event_key"> 
+                    </span>
+                    <span class="hold-locks" id="hold_locks">
+                        <p>Hold Locks (ms): </p>
+                        <input id="hold" size="6" value="0"> 
+                    </span>
+                </div>
+                <div class="trans-row" id="row2">
+                    <span class="date-key" id="date_key">
+                        <p>Date Key: </p>
+                        <input type="text" placeholder="YYYYMMDD">
+                    </span>
+                    <span class="station-key" id="station_key">
+                        <p>Station Key: </p>
+                        <input type="text">
+                    </span>
+                    <span class="arrival-delay" id="arrival_delay">
+                        <p>Arrival Delay: </p>
+                        <input type="text">
+                    </span>
+                    <span class="cancelled" id="cancelled">
+                        <p>Cancelled: </p>
+                        <select id="cancelled_options">
+                            <option value="unchanged">Unchanged</option>
+                            <option value="no">No</option>
+                            <option value="yes">Yes</option>
+                        </select>                      
+                    </span> 
+                </div>
+                <div class="trans-row" id="row3">
+                    <span class="button-grp" id="buttons">
+                        <button data-act="read">Read</button>
+                        <button data-act="insert">Insert</button>
+                        <button data-act="update">Update</button>
+                        <button data-act="delete">Delete</button>
+                        <button data-act="browse">Browse Origin Node</button>
+                    </span>
+                </div>
+            </div>
+            <div class="experiments" id="experiments">
+                <h3>Experiments</h3>
+                <span class="button-grp">
+                    <p>Concurrency: </p>
+                    <button data-sc="concurrency-case1">Case 1</button>
+                    <button data-sc="concurrency-case2">Case 2</button>
+                    <button data-sc="concurrency-case3">Case 3</button>
+                </span>
+                <span class="button-grp">
+                    <p>Failure and Recovery: </p>
+                    <button data-sc="failure-case1">Case 1</button>
+                    <button data-sc="failure-case2">Case 2</button>
+                    <button data-sc="failure-case3">Case 3</button>
+                    <button data-sc="failure-case4">Case 4</button>
+                    <button data-sc="global-crash">Global Crash</button>
+                </span>
+                <span class="button-grp">
+                    <p>Other: </p>
+                    <button data-sc="benchmark">Benchmark</button>
+                    <button id="consistency">Check consistency</button>
+                    <button id="resetAll">Recover All and Replay</button>
+                </span>
+            </div>
+
+            <div class="results">
+                <h3>Result <span id="badge"></span></h3>
+                <pre id="out">Nothing run yet.</pre>
+            </div>
+            <div class="replication">
+                <h3>Replication Log</h3>
+                <button id="refreshLog">Refresh</button>
+                <table id="log">
+                <thead>
+                    <tr>
+                        <th>Stored on</th>
+                        <th>Log</th>
+                        <th>Operation</th>
+                        <th>Row</th>
+                        <th>Target</th>
+                        <th>Status</th>
+                        <th>Attempts</th>
+                        <th>Created</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+    <script src="app.js"></script>
+</body>
+</html>

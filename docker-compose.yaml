@@ -1,20 +1,53 @@
+# Local development: 3 MySQL nodes + the web app on one machine.
+# For the real deployment use deploy/docker-compose.node.yaml on three separate VMs.
+x-mysql: &mysql
+  image: mysql:8.0
+  command: --max_connections=300 --innodb_lock_wait_timeout=20
+  healthcheck:
+    test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-prootpw"]
+    interval: 5s
+    timeout: 5s
+    retries: 20
+
 services:
   node1:
-    image: mysql:8.0
+    <<: *mysql
     container_name: node1
     environment: { MYSQL_ROOT_PASSWORD: rootpw, MYSQL_DATABASE: MCO2 }
     ports: ["3307:3306"]
     volumes: ["node1data:/var/lib/mysql", "./schema.sql:/docker-entrypoint-initdb.d/schema.sql"]
+
   node2:
-    image: mysql:8.0
+    <<: *mysql
     container_name: node2
     environment: { MYSQL_ROOT_PASSWORD: rootpw, MYSQL_DATABASE: MCO2 }
     ports: ["3308:3306"]
     volumes: ["node2data:/var/lib/mysql", "./schema.sql:/docker-entrypoint-initdb.d/schema.sql"]
+
   node3:
-    image: mysql:8.0
+    <<: *mysql
     container_name: node3
     environment: { MYSQL_ROOT_PASSWORD: rootpw, MYSQL_DATABASE: MCO2 }
     ports: ["3309:3306"]
     volumes: ["node3data:/var/lib/mysql", "./schema.sql:/docker-entrypoint-initdb.d/schema.sql"]
+
+  app:
+    build: .
+    container_name: mco2-app
+    depends_on:
+      node1: { condition: service_healthy }
+      node2: { condition: service_healthy }
+      node3: { condition: service_healthy }
+    environment:
+      NODE_ID: "1"
+      PORT: "3000"
+      DB_PASSWORD: rootpw
+      NODE1_HOST: node1
+      NODE1_PORT: "3306"
+      NODE2_HOST: node2
+      NODE2_PORT: "3306"
+      NODE3_HOST: node3
+      NODE3_PORT: "3306"
+    ports: ["3000:3000"]
+
 volumes: { node1data: {}, node2data: {}, node3data: {} }

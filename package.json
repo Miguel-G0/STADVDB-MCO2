@@ -1,0 +1,20 @@
+{
+  "name": "mco2-distributed-db",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dutch Railway Data - distributed database web app (3 nodes)",
+  "main": "app/server.js",
+  "scripts": {
+    "start": "node app/server.js",
+    "load": "node scripts/load_data.js",
+    "verify": "node scripts/verify_consistency.js",
+    "test:cases": "node scripts/test_cases.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "csv-parse": "^5.5.6",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "mysql2": "^3.10.0"
+  }
+}

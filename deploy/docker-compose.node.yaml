@@ -1,0 +1,26 @@
+# One node per VM. On each VM:
+#   cp .env.example .env     (set NODE_ID, the 3 VM IPs, passwords)
+#   docker compose -f deploy/docker-compose.node.yaml --env-file .env up -d --build
+# Then run `npm run load` once from any machine that can reach all three databases.
+services:
+  db:
+    image: mysql:8.0
+    command: --max_connections=300 --innodb_lock_wait_timeout=20
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-rootpw}
+      MYSQL_DATABASE: ${DB_NAME:-MCO2}
+    ports: ["3306:3306"]            # restrict with a firewall to the other two nodes only
+    volumes:
+      - dbdata:/var/lib/mysql
+      - ../schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    restart: unless-stopped
+
+  app:
+    build: ..
+    env_file: ../.env
+    ports: ["${PORT:-3000}:3000"]
+    depends_on: [db]
+    restart: unless-stopped
+
+volumes:
+  dbdata: {}

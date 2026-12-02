@@ -1,0 +1,168 @@
+// Update strategy: "write-all-available" with pessimistic row locks and a transactional outbox.
+//
+//   1. Replicas of a row = [Node 1, owner(key)]. They are always locked in this fixed order.
+//   2. All reachable replicas are written inside ONE coordinated unit (lock -> write -> commit).
+//      Concurrent writers to the same row therefore serialize on the row lock, at the central node
+//      or, if the central node is down, at the owner node.
+//   3. For every replica that is unreachable, a replication_log row (PENDING) is inserted in the
+//      same transaction as the data change on a reachable replica. The replay worker applies it
+//      when the replica comes back, with a version check so replays are idempotent.
+//   4. Reads are served by the origin node when it holds the row, otherwise by another replica
+//      (location transparency + availability).
+const { randomUUID } = require('crypto');
+const { pools, getIsolation, LOCAL_NODE } = require('../config/nodes');
+const sim = require('../failure/simulator');
+const { ownerNode, replicasOf, holdsRow } = require('../db/fragmentation');
+const { openTxn, withRetry, sleep } = require('../db/transaction');
+
+const httpError = (status, message) => Object.assign(new Error(message), { status });
+const FIELDS = ['date_key', 'station_key', 'arrival_delay_min', 'arrival_cancelled'];
+
+function normalize(data = {}) {
+  const out = {};
+  for (const f of FIELDS) {
+    if (data[f] === undefined) continue;
+    let v = data[f];
+    if (v === '' || v === null) { out[f] = null; continue; }
+    if (f === 'arrival_cancelled') v = (v === true || v === 'true' || v === 1 || v === '1') ? 1 : 0;
+    else v = Number(v);
+    if (Number.isNaN(v)) throw httpError(400, `${f} must be a number`);
+    out[f] = v;
+  }
+  return out;
+}
+
+// Version-checked, idempotent apply. Used by the coordinated write AND by the replay worker.
+async function applyVersioned(conn, op, img, version) {
+  if (op === 'DELETE') {
+    await conn.query('DELETE FROM stop_event WHERE stop_event_key = ? AND version <= ?', [img.stop_event_key, version]);
+    return;
+  }
+  await conn.query(
+    `INSERT INTO stop_event (stop_event_key, date_key, station_key, arrival_delay_min, arrival_cancelled, version)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE
+       date_key          = IF(VALUES(version) > version, VALUES(date_key), date_key),
+       station_key       = IF(VALUES(version) > version, VALUES(station_key), station_key),
+       arrival_delay_min = IF(VALUES(version) > version, VALUES(arrival_delay_min), arrival_delay_min),
+       arrival_cancelled = IF(VALUES(version) > version, VALUES(arrival_cancelled), arrival_cancelled),
+       version           = GREATEST(version, VALUES(version))`,
+    [img.stop_event_key, img.date_key, img.station_key, img.arrival_delay_min ?? null, img.arrival_cancelled ?? null, version]);
+}
+
+async function queueLog(conn, entry) {
+  await conn.query(
+    `INSERT INTO replication_log (txn_id, operation, row_key, payload, source_node, target_node, status, last_error)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [entry.txnId, entry.op, entry.key, JSON.stringify({ row: entry.image, version: entry.version }),
+      entry.source, entry.target, entry.status || 'PENDING', entry.error || null]);
+}
+
+async function writeRow(opts) {
+  const { op, data = {}, origin = LOCAL_NODE, holdMs = 0, isolation = getIsolation() } = opts;
+  if (!['INSERT', 'UPDATE', 'DELETE'].includes(op)) throw httpError(400, 'op must be INSERT, UPDATE or DELETE');
+  const key = Number(opts.key);
+  if (!Number.isFinite(key)) throw httpError(400, 'A numeric stop_event_key is required');
+  const changes = normalize(data);
+  if (op === 'INSERT' && (changes.date_key == null || changes.station_key == null)) {
+    throw httpError(400, 'INSERT needs date_key and station_key');
+  }
+  const txnId = opts.txnId || randomUUID();
+  const replicas = replicasOf(key);
+  const t0 = Date.now();
+
+  return withRetry(async () => {
+    const up = replicas.filter((n) => !sim.isDown(n));
+    const down = replicas.filter((n) => sim.isDown(n));
+    if (!up.length) throw httpError(503, `No replica of row ${key} is reachable (nodes ${replicas.join(', ')} are down)`);
+
+    const txns = [];
+    try {
+      // Phase 1: open + lock the row on every reachable replica, in fixed order.
+      for (const n of up) txns.push(await openTxn(n, isolation));
+      const cur = {};
+      for (const t of txns) {
+        const [r] = await t.conn.query('SELECT * FROM stop_event WHERE stop_event_key = ? FOR UPDATE', [key]);
+        cur[t.node] = r[0] || null;
+      }
+      const existing = Object.values(cur).filter(Boolean).sort((a, b) => b.version - a.version);
+      if (op === 'INSERT' && existing.length) throw httpError(409, `Row ${key} already exists`);
+      if (op !== 'INSERT' && !existing.length) throw httpError(404, `Row ${key} not found on any reachable replica`);
+
+      const newVersion = (existing[0]?.version || 0) + 1;
+      const base = existing[0] || {};
+      const image = { stop_event_key: key };
+      if (op !== 'DELETE') for (const f of FIELDS) image[f] = changes[f] !== undefined ? changes[f] : (base[f] ?? null);
+
+      // Phase 2: write on every reachable replica.
+      for (const t of txns) await applyVersioned(t.conn, op, image, newVersion);
+      if (holdMs) await sleep(holdMs);       // widens the overlap window for concurrency experiments
+
+      // Outbox: queue the change for every unreachable replica, atomically with the write.
+      for (const d of down) {
+        await queueLog(txns[0].conn, { txnId, op, key, image, version: newVersion, source: txns[0].node, target: d });
+      }
+
+      // Phase 3: commit in order. If a later commit fails, queue it for replay on the committed node.
+      const committed = [];
+      const lateFailures = [];
+      for (const t of txns) {
+        try { await t.commit(); committed.push(t.node); } catch (e) {
+          if (!committed.length) throw e;
+          lateFailures.push({ node: t.node, error: e.message });
+        }
+      }
+      for (const f of lateFailures) {
+        try {
+          await pools[committed[0]].query(
+            `INSERT INTO replication_log (txn_id, operation, row_key, payload, source_node, target_node, status, last_error)
+             VALUES (?, ?, ?, ?, ?, ?, 'FAILED', ?)`,
+            [txnId, op, key, JSON.stringify({ row: image, version: newVersion }), committed[0], f.node, f.error.slice(0, 250)]);
+        } catch (_) { /* nothing more can be done: documented limitation */ }
+      }
+      return {
+        txnId, op, key, version: newVersion, origin, owner: ownerNode(key), isolation,
+        appliedOn: committed, pendingFor: [...down, ...lateFailures.map((f) => f.node)],
+        committedAt: Date.now(), ms: Date.now() - t0,
+      };
+    } finally {
+      for (const t of txns) await t.rollback();   // no-op for committed transactions
+    }
+  });
+}
+
+async function readRow(keyIn, opts = {}) {
+  const { origin = LOCAL_NODE, holdMs = 0, isolation = getIsolation() } = opts;
+  const key = Number(keyIn);
+  if (!Number.isFinite(key)) throw httpError(400, 'A numeric stop_event_key is required');
+  const replicas = replicasOf(key);
+  const order = [...(holdsRow(origin, key) ? [origin] : []), ...replicas.filter((n) => n !== Number(origin))];
+  const tried = [];
+  const t0 = Date.now();
+  const SQL = 'SELECT stop_event_key, date_key, station_key, arrival_delay_min, arrival_cancelled, version, updated_at FROM stop_event WHERE stop_event_key = ?';
+
+  for (const n of order) {
+    if (sim.isDown(n)) { tried.push({ node: n, skipped: 'down' }); continue; }
+    let t;
+    try {
+      t = await openTxn(n, isolation);
+      const [r1] = await t.conn.query(SQL, [key]);
+      const firstReadAt = Date.now();
+      let secondRead = null;
+      if (holdMs) {
+        await sleep(holdMs);
+        const [r2] = await t.conn.query(SQL, [key]);   // second read in the same transaction
+        secondRead = r2[0] || null;
+      }
+      await t.commit();
+      return { key, origin: Number(origin), servedBy: n, owner: ownerNode(key), isolation, row: r1[0] || null, secondRead, firstReadAt, ms: Date.now() - t0, tried };
+    } catch (e) {
+      if (t) await t.rollback();
+      if (e.code === 'NODE_DOWN') { tried.push({ node: n, skipped: 'down' }); continue; }
+      throw e;
+    }
+  }
+  throw httpError(503, `No replica of row ${key} is reachable`);
+}
+
+module.exports = { writeRow, readRow, applyVersioned, normalize, httpError, FIELDS };
