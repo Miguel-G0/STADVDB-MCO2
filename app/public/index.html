@@ -8,145 +8,315 @@
     <link href='https://fonts.googleapis.com/css?family=Noto+Sans' rel='stylesheet'>
 </head>
 <body>
-    <main>
-        <div class="container">
-            <div class="header">
-                <h1>Dutch Railway Data</h1>
-                <p>Arrival delay and cancellations by station and date.</p>
+    <main class="container"> 
+        <header class="card topbar">
+            <div class="topbar-row">
+                <div class="title">
+                    <h1>Dutch Railway Data</h1>
+                    <p>Arrival delay and cancellations by station and date.</p>
+                </div>
+                <div class="settings"> 
+                    <label class="field"> 
+                        <span class="label">Connected via</span>
+                        <select id="node_val">
+                            <option value="1">Node 1 (central)</option>
+                            <option value="2">Node 2 (even keys)</option>
+                            <option value="3">Node 3 (odd keys)</option>
+                        </select>
+                    </label>
+                    <label class="field" id="isolation"> 
+                        <span class="label">Isolation</span>
+                        <select>
+                            <option value="read_uncommitted">Read Uncommitted</option>
+                            <option value="read_committed">Read Committed</option>
+                            <option value="read_repeatable">Repeatable Read</option>
+                            <option value="serializable">Serializable</option>
+                        </select>
+                    </label>
+                    <button id="consistency" class="secondary" title="Compare each fragment with the central node">Check consistency</button>
+                    <button id="resetAll" class="secondary" title="Bring every node back online and replay all pending changes">Recover all and replay</button>
+                </div> 
             </div>
-            <div class="isolation" id="isolation">
-                <h3>Isolation Levels</h3>
-                <select>
-                    <option value="read_uncommitted" id="read_uncommitted">Read Uncommitted</option>
-                    <option value="read_committed" id="read_committed">Read Committed</option>
-                    <option value="read_repeatable" id="read_repeatable">Read Repeatable</option>
-                    <option value="serializable" id="serializable">Serializable</option>
-                </select>
-            </div>
-            <div class="node-grp" id="nodes">
+            <section class="node-grp" id="nodes" aria-label="Cluster status">
                 <div class="nodes" id="node1"> 
-                    <h3>Node 1</h3>
-                    <p>Central (all rows)</p>
-                    <div id="status1"></div>
-                    <div id="replication-amt1"></div>
-                    <div id="crash-recov1"></div>
+                    <strong class="name">Node 1</strong>
+                    <span class="pill" data-role="state">...</span>
+                    <span class="muted role">Central (all rows)</span>
+                    <span class="pending" data-role="pending">0 waiting</span> 
+                    <button class="danger" data-toggle="1">Crash</button>
                 </div>
                 <div class="nodes" id="node2">
-                    <h3>Node 2</h3>
-                    <p>Fragment (even keys)</p>
-                    <div id="status2"></div>
-                    <div id="replication-amt2"></div>
-                    <div id="crash-recov2"></div>
+                    <strong class="name">Node 2</strong>
+                    <span class="pill" data-role="state">...</span>
+                    <span class="muted role">Fragment (even keys)</span>
+                    <span class="pending" data-role="pending">0 waiting</span> 
+                    <button class="danger" data-toggle="2">Crash</button>
                 </div>
                 <div class="nodes" id="node3">
-                    <h3>Node 3</h3>
-                    <p>Fragment (odd keys)</p>
-                    <div id="status3"></div>
-                    <div id="replication-amt3"></div>
-                    <div id="crash-recov3"></div>
+                    <strong class="name">Node 3</strong>
+                    <span class="pill" data-role="state">...</span>
+                    <span class="muted role">Fragment (odd keys)</span>
+                    <span class="pending" data-role="pending">0 waiting</span> 
+                    <button class="danger" data-toggle="3">Crash</button>
+                </div>
+            </section>
+            <div id="banner" class="banner" hidden></div>
+        </header> 
+        <section class="card panel">
+            <nav class="tabs" role="tablist">
+                <button class="tab active" data-tab="txn" role="tab">Transactions</button>
+                <button class="tab active" data-tab="browse" role="tab">Browse Data</button>
+                <button class="tab" data-tab="exp" role="tab">Experiments</button>
+                <button class="tab" data-tab="compare" role="tab">Compare Isolation Levels</button>
+                <button class="tab" data-tab="log" role="tab">Replication Log <span class="count" id="logCount" hidden></span></button>
+                <button class="tab" data-tab="history" role="tab">History<span class="count neutral" id="histCount" hidden></span></button>
+            </nav>
+
+            <!-- Transactions Tab -->
+            <div class="tabpane active" id="pane-txn">
+                <div class="seg-btn" id="ops" role="radiogroup" aria-label="Operation">
+                    <button class="seg-btn active" data-op="read">Read</button>
+                    <button class="seg-btn" data-op="insert">Insert</button>
+                    <button class="seg-btn" data-op="update">Update</button>
+                    <button class="seg-btn" data-op="delete">Delete</button>
+                </div>
+                <p class="hint" id="opHint"></p>
+                
+                <div class="form">
+                    <label class="field" id="f_key">
+                        <span class="label">Row Key</span>
+                        <input id="key" inputmode="numeric" placeholder="1-20000" autocomplete="off">
+                        <small id="ownerHint" class="muted">Enter a row key to see which node holds it</small>
+                    </label>
+                    <div class="grid" id="f_fields">
+                        <label class="field" id="date_key">
+                            <span class="label">Date Key</span>
+                            <input type="text" inputmode="numeric" placeholder="YYYYMMDD">
+                        </label>
+                        <label class="field" id="station_key">
+                            <span class="label">Station Key</span>
+                            <input type="text" inputmode="numeric" placeholder="1-20000">
+                        </label>
+                        <label class="field" id="arrival_delay">
+                            <span class="label">Arrival delay (min)</span>
+                            <input type="text" inputmode="numeric" placeholder="e.g. 4">
+                        </label>
+                        <label class="field" id="cancelled">
+                            <span class="label">Cancelled</span>
+                            <select id="cancelled_options">
+                                <option value="unchanged">Unchanged</option>
+                                <option value="no">No</option>
+                                <option value="yes">Yes</option>
+                            </select>
+                        </label>
+                        <label class="field inline">
+                            <span class="label">Hold Locks (ms)</span>
+                            <input id="hold" size="6" value="0" inputmode="numeric">
+                        </label>
+                        <small class="muted">Keeps transactions open before commits or in-between two reads so that overlapping transactions can be observed without conflict.</small>
+                    </div>
+                    <div class="actions">
+                        <button id="run" class="primary">Run read</button>
+                        <button id="clearForm" class="secondary" type="button">Clear</button>
+                    </div>
                 </div>
             </div>
-            <div class="transactions" id="transactions">
-                <h3>Transactions</h3>
-                <div class="trans-row" id="row1">
-                    <span class="origin-node" id="origin_node"> 
-                        <p>Origin Node: </p>
-                        <select id="node_val">
+
+            <!-- Browse Tab -->
+            <div class="tabpane" id="pane-browse">
+                <div class="toolbar">
+                    <label class="field inline">
+                        <span class="label">Node</span>
+                        <select id="browse_node">
+                            <option value="">Connected Node</option>
                             <option value="1">1</option>
                             <option value="2">2</option>
                             <option value="3">3</option>
                         </select>
-                    </span>
-                    <span class="row-locks" id="row_locks">
-                        <p>Row Key: </p>
-                        <input id="key" size="14" placeholder="stop_event_key"> 
-                    </span>
-                    <span class="hold-locks" id="hold_locks">
-                        <p>Hold Locks (ms): </p>
-                        <input id="hold" size="6" value="0"> 
-                    </span>
+                    </label>
+                    <button id="browseLoad" class="secondary">Load Rows</button>
+                    <span class="spacer"></span>
+                    <button id="browsePrev" class="secondary small"> Prev</button>
+                    <span id="browsePage" class="muted">Rows 1-20</span>
+                    <button id="browseNext" class="secondary small">Next</button>
                 </div>
-                <div class="trans-row" id="row2">
-                    <span class="date-key" id="date_key">
-                        <p>Date Key: </p>
-                        <input type="text" placeholder="YYYYMMDD">
-                    </span>
-                    <span class="station-key" id="station_key">
-                        <p>Station Key: </p>
-                        <input type="text">
-                    </span>
-                    <span class="arrival-delay" id="arrival_delay">
-                        <p>Arrival Delay: </p>
-                        <input type="text">
-                    </span>
-                    <span class="cancelled" id="cancelled">
-                        <p>Cancelled: </p>
-                        <select id="cancelled_options">
-                            <option value="unchanged">Unchanged</option>
-                            <option value="no">No</option>
-                            <option value="yes">Yes</option>
-                        </select>                      
-                    </span> 
+                <p class="hint">Click a row to read it into the Transactions form</p>
+                <div class="table-wrap">
+                    <table id="rows">
+                        <thead>
+                            <tr>
+                                <th>Key</th>
+                                <th>Date</th>
+                                <th>Station</th>
+                                <th>Delay</th>
+                                <th>Cancelled</th>
+                                <th>Ver.</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="6" class="muted">Nothing loaded yet.</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
-                <div class="trans-row" id="row3">
-                    <span class="button-grp" id="buttons">
-                        <button data-act="read">Read</button>
-                        <button data-act="insert">Insert</button>
-                        <button data-act="update">Update</button>
-                        <button data-act="delete">Delete</button>
-                        <button data-act="browse">Browse Origin Node</button>
-                    </span>
-                </div>
-            </div>
-            <div class="experiments" id="experiments">
-                <h3>Experiments</h3>
-                <span class="button-grp">
-                    <p>Concurrency: </p>
-                    <button data-sc="concurrency-case1">Case 1</button>
-                    <button data-sc="concurrency-case2">Case 2</button>
-                    <button data-sc="concurrency-case3">Case 3</button>
-                </span>
-                <span class="button-grp">
-                    <p>Failure and Recovery: </p>
-                    <button data-sc="failure-case1">Case 1</button>
-                    <button data-sc="failure-case2">Case 2</button>
-                    <button data-sc="failure-case3">Case 3</button>
-                    <button data-sc="failure-case4">Case 4</button>
-                    <button data-sc="global-crash">Global Crash</button>
-                </span>
-                <span class="button-grp">
-                    <p>Other: </p>
-                    <button data-sc="benchmark">Benchmark</button>
-                    <button id="consistency">Check consistency</button>
-                    <button id="resetAll">Recover All and Replay</button>
-                </span>
             </div>
 
-            <div class="results">
-                <h3>Result <span id="badge"></span></h3>
-                <pre id="out">Nothing run yet.</pre>
+            <!-- Experiments Tab -->
+            <div class="tabpane" id="pane-exp">
+                <div id="experiments"></div>
             </div>
-            <div class="replication">
-                <h3>Replication Log</h3>
-                <button id="refreshLog">Refresh</button>
-                <table id="log">
-                <thead>
-                    <tr>
-                        <th>Stored on</th>
-                        <th>Log</th>
-                        <th>Operation</th>
-                        <th>Row</th>
-                        <th>Target</th>
-                        <th>Status</th>
-                        <th>Attempts</th>
-                        <th>Created</th>
-                    </tr>
-                </thead>
-                <tbody></tbody>
-                </table>
+
+            <!-- Isolation Level Comparison Tab -->
+            <div class="tabpane" id="pane-compare">
+                <p class="hint">Runs and compares the selected cases at every selected isolation level. The original level is restored afterwards.</p>
+                <div class="cmp-form">
+                    <fieldset>
+                        <legend>Isolation Levels</legend>
+                        <label class="check">
+                            <input type="checkbox" class="cmp-level" value="READ UNCOMMITTED" checked>
+                            Read Uncommitted
+                        </label>
+                        <label class="check">
+                            <input type="checkbox" class="cmp-level" value="READ COMMITTED" checked>
+                            Read Committed
+                        </label>
+                        <label class="check">
+                            <input type="checkbox" class="cmp-level" value="REPEATABLE READ" checked>
+                            Repeatable Read
+                        </label>
+                        <label class="check">
+                            <input type="checkbox" class="cmp-level" value="SERIALIZABLE" checked>
+                            Serializable
+                        </label>
+                    </fieldset>
+                    <fieldset>
+                        <legend>Cases</legend>
+                        <label class="check">
+                            <input type="checkbox" class="cmp-case" value="concurrency-case1">
+                            Concurrency 1 (reads)
+                        </label>
+                        <label class="check">
+                            <input type="checkbox" class="cmp-case" value="concurrency-case2" checked>
+                            Concurrency 2 (read/write)
+                        </label>
+                        <label class="check">
+                            <input type="checkbox" class="cmp-case" value="concurrency-case3" checked>
+                            Concurrency 3 (writes)
+                        </label>
+                        <label class="check">
+                            <input type="checkbox" class="cmp-case" value="benchmark" checked>
+                            Benchmark
+                        </label>
+                    </fieldset>
+                    <div class="grid">
+                        <label class="field">
+                            <span class="label">Benchmark clients</span>
+                            <input id="cmpClients" value="20" inputmode="numeric">
+                        </label>
+                        <label class="field">
+                            <span class="label">Benchmark operations</span>
+                            <input id="cmpOps" value="200" inputmode="numeric">
+                        </label>
+                    </div>
+                    <div class="actions">
+                        <button id="cmpRun" class="primary">Run comparison</button>
+                    </div>
+                    <progress id="cmpProg" value="0" max="1" hidden></progress>
+                    <p id="cmpStatus" class="muted"></p>
+                </div>
+                <div id="compareOut"></div>
+            </div>
+
+            <!-- Replication Log Tab -->
+            <div class="tabpane" id="pane-log">
+                <div class="toolbar">
+                    <label class="field inline">
+                        <span class="label">Show</span>
+                        <select id="logFilter">
+                            <option value="">All</option>
+                            <option value="PENDING">Pending</option>
+                            <option value="FAILED">Failed</option>
+                            <option value="APPLIED">Applied</option>
+                        </select>
+                    </label>
+                    <span class="spacer"></span>
+                    <button id="refreshLog" class="secondary">Refresh</button>
+                </div>
+                <div class="table-wrap">
+                    <table id="log">
+                        <thead>
+                            <tr>
+                                <th>Stored on</th>
+                                <th>Log</th>
+                                <th>Operation</th>
+                                <th>Row</th>
+                                <th>Target</th>
+                                <th>Status</th>
+                                <th>Attempts</th>
+                                <th>Created</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- History Tab -->
+            <div class="tabpane" id="pane-history">
+                <div class="toolbar">
+                    <button id="histCompareBtn" class="secondary">Compare selected (2)</button>
+                    <button id="histExportJson" class="secondary">Export JSON</button>
+                    <button id="histExportMd" class="secondary">Export Markdown</button>
+                    <span class="spacer"></span>
+                    <button id="histDelete" class="secondary">Delete selected</button>
+                    <button id="histClear" class="danger">Clear all</button>
+                </div>
+                <p class="hint">Every result from this browser is kept here. Tick runs to compare them or to export only those (nothing ticked = export all).</p>
+                <div class="table-wrap">
+                    <table id="hist">
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th>Time</th>
+                                <th>Type</th>
+                                <th>Run</th>
+                                <th>Result</th>
+                                <th>Isolation</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div id="histCompare"></div>
+            </div>
+        </section>
+    </main>
+
+    <aside class="card results" id="results" aria-label="Results">
+        <div class="results-head">
+            <h3>Result <span id="badge" class="badge" hidden></span></h3>
+            <div class="results-tools">
+                <button id="toggleRaw" class="secondary small">Raw JSON</button>
+                <button id="pinResults" class="secondary small" title="Keep results open beside the page">Pin</button>
+                <button id="closeResults" class="secondary small" aria-label="Close results">✕</button>
             </div>
         </div>
-    </main>
+        <div id="summary" class="summary">
+            <p class="muted">Nothing run yet. Pick an operation or an experiment to get started.</p>
+        </div>
+        <pre id="out" hidden></pre>
+    </aside>
+
+    <div id="resultbar" class="resultbar" hidden>
+        <span id="barBadge" class="badge" hidden></span>
+        <span id="barText"></span>
+        <button id="openResults" class="small">Details</button>
+        <button id="closeBar" class="secondary small" aria-label="Dismiss">✕</button>
+    </div>
+    <div id="toasts" aria-live="polite"></div>
+    
     <script src="app.js"></script>
 </body>
 </html>
