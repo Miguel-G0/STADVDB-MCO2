@@ -65,13 +65,23 @@ async function applyVersioned(conn, op, img, version, { strictInsert = false } =
     [img.stop_event_key, img.date_key, img.station_key, img.arrival_delay_min ?? null, img.arrival_cancelled ?? null, version]);
 }
 
-async function queueLog(conn, entry) {
-  await conn.query(
-    `INSERT INTO replication_log (txn_id, operation, row_key, payload, target_node, status, last_error)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [entry.txnId, entry.op, entry.key, JSON.stringify({ row: entry.image, version: entry.version }),
-      entry.source, entry.target, entry.status || 'PENDING', entry.error || null]);
+// Insert one replication_log row. The column list is built from the values actually supplied, and
+// source_node is only included when the table has that column - a hand-edited column list that no longer
+// matches its values silently shifts every value one column to the left (wrong target_node, wrong status).
+const hasSourceNode = {};
+async function insertLog(db, node, e) {
+  if (hasSourceNode[node] === undefined) {
+    const [c] = await db.query("SHOW COLUMNS FROM replication_log LIKE 'source_node'");
+    hasSourceNode[node] = c.length > 0;
+  }
+  const cols = ['txn_id', 'operation', 'row_key', 'payload'];
+  const vals = [e.txnId, e.op, e.key, JSON.stringify({ row: e.image, version: e.version })];
+  if (hasSourceNode[node]) { cols.push('source_node'); vals.push(e.source); }
+  cols.push('target_node', 'status', 'last_error');
+  vals.push(e.target, e.status || 'PENDING', e.error || null);
+  await db.query(`INSERT INTO replication_log (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, vals);
 }
+async function queueLog(conn, entry) { await insertLog(conn, entry.source, entry); }
 
 async function writeRow(opts) {
   const { op, data = {}, origin = LOCAL_NODE, holdMs = 0, isolation = getIsolation() } = opts;
@@ -129,10 +139,7 @@ async function writeRow(opts) {
       }
       for (const f of lateFailures) {
         try {
-          await pools[committed[0]].query(
-            `INSERT INTO replication_log (txn_id, operation, row_key, payload, source_node, target_node, status, last_error)
-             VALUES (?, ?, ?, ?, ?, ?, 'FAILED', ?)`,
-            [txnId, op, key, JSON.stringify({ row: image, version: newVersion }), committed[0], f.node, f.error.slice(0, 250)]);
+          await insertLog(pools[committed[0]], committed[0], { txnId, op, key, image, version: newVersion, source: committed[0], target: f.node, status: 'FAILED', error: f.error.slice(0, 250) });
         } catch (_) { /* nothing more can be done: documented limitation */ }
       }
       return {

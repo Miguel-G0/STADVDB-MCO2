@@ -10,7 +10,9 @@
     "verify": "node scripts/verify_consistency.js",
     "test:cases": "node scripts/test_cases.js",
     "test:concurrency": "node scripts/test_concurrency.js",
-    "test:failure": "node scripts/test_failure_recovery.js"
+    "test:failure": "node scripts/test_failure_recovery.js",
+    "migrate": "node scripts/migrate_schema.js",
+    "repair:log": "node scripts/repair_replication_log.js --replay"
   },
   "engines": {
     "node": ">=18"
