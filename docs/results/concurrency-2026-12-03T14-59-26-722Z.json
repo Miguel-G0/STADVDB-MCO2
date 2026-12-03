@@ -1,0 +1,3463 @@
+{
+  "started": "2026-12-03T14:59:26.722Z",
+  "setup": {
+    "topology": "Node 1 = central (all rows); Node 2 = fragment with even stop_event_key; Node 3 = fragment with odd keys. Every row therefore has two replicas: Node 1 and its owner fragment.",
+    "replicationStrategy": "Write-all-available with pessimistic row locks: the row is locked (SELECT ... FOR UPDATE) on Node 1 first and then on the owner, always in that order, so concurrent writers serialize on the first lock and cross-node deadlocks cannot occur. All reachable replicas are written in one coordinated unit and committed in order.",
+    "updateStrategy": "Each write reads the highest version across the locked replicas and writes version+1 on every replica (version-checked, idempotent upsert). Deadlock victims are retried. Reads are served by the origin node when it holds the row, otherwise by another replica.",
+    "harness": "http://localhost:3000 (REST API of the web app). Hold times keep transactions open so that overlaps are guaranteed rather than lucky.",
+    "isolationLevels": [
+      "READ UNCOMMITTED",
+      "READ COMMITTED",
+      "REPEATABLE READ",
+      "SERIALIZABLE"
+    ]
+  },
+  "results": [
+    {
+      "level": "READ UNCOMMITTED",
+      "id": "Case 1",
+      "title": "Concurrent READS of the same item at Nodes 1, 2 and 3",
+      "setup": "Row owned by Node 2. Three clients (origin Node 1, 2, 3) read it at the same time; each keeps its transaction open 300 ms and reads twice.",
+      "steps": [
+        {
+          "title": "Three concurrent reads",
+          "data": [
+            {
+              "origin": 1,
+              "status": 200,
+              "servedBy": 1,
+              "firstRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "secondRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "ms": 306
+            },
+            {
+              "origin": 2,
+              "status": 200,
+              "servedBy": 2,
+              "firstRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "secondRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "ms": 307
+            },
+            {
+              "origin": 3,
+              "status": 200,
+              "servedBy": 1,
+              "firstRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "secondRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "ms": 307
+            }
+          ]
+        },
+        {
+          "title": "Replica copies after the reads",
+          "data": {
+            "central": {
+              "delay": 10,
+              "cancelled": 0,
+              "version": 1
+            },
+            "owner": {
+              "delay": 10,
+              "cancelled": 0,
+              "version": 1
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "All three reads succeeded",
+          "pass": true,
+          "detail": [
+            200,
+            200,
+            200
+          ]
+        },
+        {
+          "name": "All nodes returned the same value",
+          "pass": true,
+          "detail": [
+            "{\"delay\":10,\"cancelled\":0,\"version\":1}"
+          ]
+        },
+        {
+          "name": "Each reader saw the same value twice (no writer present)",
+          "pass": true,
+          "detail": null
+        },
+        {
+          "name": "Readers did not block each other (wall time < 900 ms for 3 x 300 ms holds)",
+          "pass": true,
+          "detail": "308 ms"
+        },
+        {
+          "name": "Central and owner replica identical",
+          "pass": true,
+          "detail": {
+            "central": {
+              "delay": 10,
+              "cancelled": 0,
+              "version": 1
+            },
+            "owner": {
+              "delay": 10,
+              "cancelled": 0,
+              "version": 1
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true
+    },
+    {
+      "level": "READ UNCOMMITTED",
+      "id": "Case 2",
+      "title": "One WRITE while other nodes READ the same item",
+      "setup": "Writer at Node 2 updates the delay and holds its locks 1500 ms before commit. 300 ms later four readers start: Nodes 1, 2, 3 (single read) and Node 1 (reads twice, 2000 ms apart).",
+      "steps": [
+        {
+          "title": "Value before",
+          "data": {
+            "delay": 10,
+            "cancelled": 0,
+            "version": 1
+          }
+        },
+        {
+          "title": "Writer (Node 2)",
+          "data": {
+            "status": 200,
+            "version": 2,
+            "appliedOn": [
+              1,
+              2
+            ],
+            "newDelay": 17
+          }
+        },
+        {
+          "title": "Readers",
+          "data": [
+            {
+              "reader": "origin 1",
+              "servedBy": 1,
+              "waitedMs": 5,
+              "firstRead": {
+                "delay": 17,
+                "cancelled": 0,
+                "version": 2
+              },
+              "secondRead": null,
+              "dirtyRead": true,
+              "nonRepeatableRead": false
+            },
+            {
+              "reader": "origin 2",
+              "servedBy": 2,
+              "waitedMs": 6,
+              "firstRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "secondRead": null,
+              "dirtyRead": false,
+              "nonRepeatableRead": false
+            },
+            {
+              "reader": "origin 3",
+              "servedBy": 1,
+              "waitedMs": 6,
+              "firstRead": {
+                "delay": 17,
+                "cancelled": 0,
+                "version": 2
+              },
+              "secondRead": null,
+              "dirtyRead": true,
+              "nonRepeatableRead": false
+            },
+            {
+              "reader": "origin 1 (reads twice)",
+              "servedBy": 1,
+              "waitedMs": 2008,
+              "firstRead": {
+                "delay": 17,
+                "cancelled": 0,
+                "version": 2
+              },
+              "secondRead": {
+                "delay": 17,
+                "cancelled": 0,
+                "version": 2
+              },
+              "dirtyRead": true,
+              "nonRepeatableRead": false
+            }
+          ]
+        },
+        {
+          "title": "Replica copies after the case",
+          "data": {
+            "central": {
+              "delay": 17,
+              "cancelled": 0,
+              "version": 2
+            },
+            "owner": {
+              "delay": 17,
+              "cancelled": 0,
+              "version": 2
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "Writer committed on both replicas",
+          "pass": true,
+          "detail": {
+            "txnId": "7404eae2-d475-4168-b907-6d7e192fe1f2",
+            "op": "UPDATE",
+            "key": 1796309966722002,
+            "version": 2,
+            "origin": 2,
+            "owner": 2,
+            "isolation": "READ UNCOMMITTED",
+            "appliedOn": [
+              1,
+              2
+            ],
+            "pendingFor": [],
+            "committedAt": 1796309968715,
+            "ms": 1510
+          }
+        },
+        {
+          "name": "All readers succeeded",
+          "pass": true,
+          "detail": [
+            200,
+            200,
+            200,
+            200
+          ]
+        },
+        {
+          "name": "No dirty reads (guaranteed from READ COMMITTED up) - observed 3",
+          "pass": true,
+          "detail": {
+            "dirtyReads": 3,
+            "nonRepeatableReads": 0
+          }
+        },
+        {
+          "name": "No non-repeatable reads (guaranteed from REPEATABLE READ up) - observed 0",
+          "pass": true,
+          "detail": {
+            "dirtyReads": 3,
+            "nonRepeatableReads": 0
+          }
+        },
+        {
+          "name": "Both replicas hold the writer's value and version",
+          "pass": true,
+          "detail": {
+            "central": {
+              "delay": 17,
+              "cancelled": 0,
+              "version": 2
+            },
+            "owner": {
+              "delay": 17,
+              "cancelled": 0,
+              "version": 2
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true,
+      "anomalies": {
+        "dirtyReads": 3,
+        "nonRepeatableReads": 0
+      }
+    },
+    {
+      "level": "READ UNCOMMITTED",
+      "id": "Case 3",
+      "title": "Concurrent WRITES of the same item at Nodes 1, 2 and 3",
+      "setup": "Row owned by Node 3. Writers at Nodes 1, 2 and 3 set delay to 100, 110 and 120 at the same time; each holds its locks 600 ms.",
+      "steps": [
+        {
+          "title": "Value before",
+          "data": {
+            "delay": 10,
+            "cancelled": 0,
+            "version": 1
+          }
+        },
+        {
+          "title": "Three concurrent writers",
+          "data": [
+            {
+              "origin": 1,
+              "status": 200,
+              "setDelay": 100,
+              "version": 4,
+              "appliedOn": [
+                1,
+                3
+              ],
+              "ms": 1828
+            },
+            {
+              "origin": 2,
+              "status": 200,
+              "setDelay": 110,
+              "version": 2,
+              "appliedOn": [
+                1,
+                3
+              ],
+              "ms": 614
+            },
+            {
+              "origin": 3,
+              "status": 200,
+              "setDelay": 120,
+              "version": 3,
+              "appliedOn": [
+                1,
+                3
+              ],
+              "ms": 1221
+            }
+          ]
+        },
+        {
+          "title": "Replica copies after the case",
+          "data": {
+            "central": {
+              "delay": 100,
+              "cancelled": 0,
+              "version": 4
+            },
+            "owner": {
+              "delay": 100,
+              "cancelled": 0,
+              "version": 4
+            },
+            "servedBy": [
+              1,
+              3
+            ]
+          }
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20039,
+            "n2": 10021,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "All three writers committed",
+          "pass": true,
+          "detail": [
+            200,
+            200,
+            200
+          ]
+        },
+        {
+          "name": "Writers were serialized by the row lock (versions are before+1, +2, +3 - no lost update)",
+          "pass": true,
+          "detail": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "name": "Writers did not overlap (wall time >= 1400 ms for 3 x 600 ms holds)",
+          "pass": true,
+          "detail": "1828 ms"
+        },
+        {
+          "name": "Central and owner replica identical",
+          "pass": true,
+          "detail": {
+            "central": {
+              "delay": 100,
+              "cancelled": 0,
+              "version": 4
+            },
+            "owner": {
+              "delay": 100,
+              "cancelled": 0,
+              "version": 4
+            },
+            "servedBy": [
+              1,
+              3
+            ]
+          }
+        },
+        {
+          "name": "Final value is the value of the last writer in the serial order",
+          "pass": true,
+          "detail": {
+            "expectedDelay": 100,
+            "actual": {
+              "delay": 100,
+              "cancelled": 0,
+              "version": 4
+            }
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20039,
+            "n2": 10021,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true
+    },
+    {
+      "level": "READ UNCOMMITTED",
+      "id": "Case 3b",
+      "title": "Concurrent INSERTs of the same new key at Nodes 1, 2 and 3",
+      "setup": "Three clients insert the same stop_event_key with different delays (201, 202, 203). Exactly one must win.",
+      "steps": [
+        {
+          "title": "Concurrent inserts",
+          "data": [
+            {
+              "origin": 1,
+              "status": 201,
+              "version": 1
+            },
+            {
+              "origin": 2,
+              "status": 409,
+              "error": "Row 1796309966722007 already exists"
+            },
+            {
+              "origin": 3,
+              "status": 409,
+              "error": "Row 1796309966722007 already exists"
+            }
+          ]
+        },
+        {
+          "title": "Replica copies after the case",
+          "data": {
+            "central": {
+              "delay": 201,
+              "cancelled": 0,
+              "version": 1
+            },
+            "owner": {
+              "delay": 201,
+              "cancelled": 0,
+              "version": 1
+            },
+            "servedBy": [
+              1,
+              3
+            ]
+          }
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20039,
+            "n2": 10021,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "Exactly one insert succeeded (201)",
+          "pass": true,
+          "detail": [
+            201,
+            409,
+            409
+          ]
+        },
+        {
+          "name": "The others were rejected as duplicates (409)",
+          "pass": true,
+          "detail": [
+            201,
+            409,
+            409
+          ]
+        },
+        {
+          "name": "Central and owner replica identical and hold the winner's value",
+          "pass": true,
+          "detail": {
+            "central": {
+              "delay": 201,
+              "cancelled": 0,
+              "version": 1
+            },
+            "owner": {
+              "delay": 201,
+              "cancelled": 0,
+              "version": 1
+            },
+            "servedBy": [
+              1,
+              3
+            ]
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20039,
+            "n2": 10021,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true
+    },
+    {
+      "level": "READ UNCOMMITTED",
+      "id": "Case 3c",
+      "title": "Writes to DIFFERENT items at different nodes run in parallel",
+      "setup": "Node 2 updates an even-key row and Node 3 an odd-key row at the same time, each holding locks 700 ms. Row locks must not serialize unrelated rows.",
+      "steps": [
+        {
+          "title": "Two concurrent writers",
+          "data": [
+            {
+              "origin": 2,
+              "status": 200,
+              "version": 2,
+              "appliedOn": [
+                1,
+                2
+              ],
+              "ms": 713
+            },
+            {
+              "origin": 3,
+              "status": 200,
+              "version": 2,
+              "appliedOn": [
+                1,
+                3
+              ],
+              "ms": 714
+            }
+          ]
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20040,
+            "n2": 10022,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "Both writers committed",
+          "pass": true,
+          "detail": [
+            200,
+            200
+          ]
+        },
+        {
+          "name": "They ran in parallel (wall time < 1300 ms for 2 x 700 ms holds)",
+          "pass": true,
+          "detail": "714 ms"
+        },
+        {
+          "name": "Both rows identical on their two replicas with the new values",
+          "pass": true,
+          "detail": {
+            "a": {
+              "central": {
+                "delay": 31,
+                "cancelled": 0,
+                "version": 2
+              },
+              "owner": {
+                "delay": 31,
+                "cancelled": 0,
+                "version": 2
+              },
+              "servedBy": [
+                1,
+                2
+              ]
+            },
+            "b": {
+              "central": {
+                "delay": 32,
+                "cancelled": 0,
+                "version": 2
+              },
+              "owner": {
+                "delay": 32,
+                "cancelled": 0,
+                "version": 2
+              },
+              "servedBy": [
+                1,
+                3
+              ]
+            }
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20040,
+            "n2": 10022,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true
+    },
+    {
+      "level": "READ UNCOMMITTED",
+      "id": "Case 3d",
+      "title": "Stress: 12 concurrent writers on one item (all nodes)",
+      "setup": "Twelve updates (origins rotating over Nodes 1-3, delay = 1..12) hit one row at the same instant.",
+      "steps": [
+        {
+          "title": "Outcome",
+          "data": {
+            "committed": 12,
+            "failed": []
+          }
+        },
+        {
+          "title": "Replica copies after the case",
+          "data": {
+            "central": {
+              "delay": 9,
+              "cancelled": 0,
+              "version": 13
+            },
+            "owner": {
+              "delay": 9,
+              "cancelled": 0,
+              "version": 13
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "All 12 writers committed (deadlock victims are retried)",
+          "pass": true,
+          "detail": [
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200
+          ]
+        },
+        {
+          "name": "Versions are exactly before+1 ... before+12 - no lost or duplicated update",
+          "pass": true,
+          "detail": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ]
+        },
+        {
+          "name": "Both replicas identical and equal to the last committed writer",
+          "pass": true,
+          "detail": {
+            "central": {
+              "delay": 9,
+              "cancelled": 0,
+              "version": 13
+            },
+            "owner": {
+              "delay": 9,
+              "cancelled": 0,
+              "version": 13
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true
+    },
+    {
+      "level": "READ COMMITTED",
+      "id": "Case 1",
+      "title": "Concurrent READS of the same item at Nodes 1, 2 and 3",
+      "setup": "Row owned by Node 2. Three clients (origin Node 1, 2, 3) read it at the same time; each keeps its transaction open 300 ms and reads twice.",
+      "steps": [
+        {
+          "title": "Three concurrent reads",
+          "data": [
+            {
+              "origin": 1,
+              "status": 200,
+              "servedBy": 1,
+              "firstRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "secondRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "ms": 307
+            },
+            {
+              "origin": 2,
+              "status": 200,
+              "servedBy": 2,
+              "firstRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "secondRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "ms": 306
+            },
+            {
+              "origin": 3,
+              "status": 200,
+              "servedBy": 1,
+              "firstRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "secondRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "ms": 306
+            }
+          ]
+        },
+        {
+          "title": "Replica copies after the reads",
+          "data": {
+            "central": {
+              "delay": 10,
+              "cancelled": 0,
+              "version": 1
+            },
+            "owner": {
+              "delay": 10,
+              "cancelled": 0,
+              "version": 1
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "All three reads succeeded",
+          "pass": true,
+          "detail": [
+            200,
+            200,
+            200
+          ]
+        },
+        {
+          "name": "All nodes returned the same value",
+          "pass": true,
+          "detail": [
+            "{\"delay\":10,\"cancelled\":0,\"version\":1}"
+          ]
+        },
+        {
+          "name": "Each reader saw the same value twice (no writer present)",
+          "pass": true,
+          "detail": null
+        },
+        {
+          "name": "Readers did not block each other (wall time < 900 ms for 3 x 300 ms holds)",
+          "pass": true,
+          "detail": "307 ms"
+        },
+        {
+          "name": "Central and owner replica identical",
+          "pass": true,
+          "detail": {
+            "central": {
+              "delay": 10,
+              "cancelled": 0,
+              "version": 1
+            },
+            "owner": {
+              "delay": 10,
+              "cancelled": 0,
+              "version": 1
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true
+    },
+    {
+      "level": "READ COMMITTED",
+      "id": "Case 2",
+      "title": "One WRITE while other nodes READ the same item",
+      "setup": "Writer at Node 2 updates the delay and holds its locks 1500 ms before commit. 300 ms later four readers start: Nodes 1, 2, 3 (single read) and Node 1 (reads twice, 2000 ms apart).",
+      "steps": [
+        {
+          "title": "Value before",
+          "data": {
+            "delay": 10,
+            "cancelled": 0,
+            "version": 1
+          }
+        },
+        {
+          "title": "Writer (Node 2)",
+          "data": {
+            "status": 200,
+            "version": 2,
+            "appliedOn": [
+              1,
+              2
+            ],
+            "newDelay": 17
+          }
+        },
+        {
+          "title": "Readers",
+          "data": [
+            {
+              "reader": "origin 1",
+              "servedBy": 1,
+              "waitedMs": 5,
+              "firstRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "secondRead": null,
+              "dirtyRead": false,
+              "nonRepeatableRead": false
+            },
+            {
+              "reader": "origin 2",
+              "servedBy": 2,
+              "waitedMs": 4,
+              "firstRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "secondRead": null,
+              "dirtyRead": false,
+              "nonRepeatableRead": false
+            },
+            {
+              "reader": "origin 3",
+              "servedBy": 1,
+              "waitedMs": 5,
+              "firstRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "secondRead": null,
+              "dirtyRead": false,
+              "nonRepeatableRead": false
+            },
+            {
+              "reader": "origin 1 (reads twice)",
+              "servedBy": 1,
+              "waitedMs": 2007,
+              "firstRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "secondRead": {
+                "delay": 17,
+                "cancelled": 0,
+                "version": 2
+              },
+              "dirtyRead": false,
+              "nonRepeatableRead": true
+            }
+          ]
+        },
+        {
+          "title": "Replica copies after the case",
+          "data": {
+            "central": {
+              "delay": 17,
+              "cancelled": 0,
+              "version": 2
+            },
+            "owner": {
+              "delay": 17,
+              "cancelled": 0,
+              "version": 2
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "Writer committed on both replicas",
+          "pass": true,
+          "detail": {
+            "txnId": "9a115e4f-64fa-4f55-b534-666a6822855e",
+            "op": "UPDATE",
+            "key": 1796309966722016,
+            "version": 2,
+            "origin": 2,
+            "owner": 2,
+            "isolation": "READ COMMITTED",
+            "appliedOn": [
+              1,
+              2
+            ],
+            "pendingFor": [],
+            "committedAt": 1796309974948,
+            "ms": 1510
+          }
+        },
+        {
+          "name": "All readers succeeded",
+          "pass": true,
+          "detail": [
+            200,
+            200,
+            200,
+            200
+          ]
+        },
+        {
+          "name": "No dirty reads (guaranteed from READ COMMITTED up) - observed 0",
+          "pass": true,
+          "detail": {
+            "dirtyReads": 0,
+            "nonRepeatableReads": 1
+          }
+        },
+        {
+          "name": "No non-repeatable reads (guaranteed from REPEATABLE READ up) - observed 1",
+          "pass": true,
+          "detail": {
+            "dirtyReads": 0,
+            "nonRepeatableReads": 1
+          }
+        },
+        {
+          "name": "Both replicas hold the writer's value and version",
+          "pass": true,
+          "detail": {
+            "central": {
+              "delay": 17,
+              "cancelled": 0,
+              "version": 2
+            },
+            "owner": {
+              "delay": 17,
+              "cancelled": 0,
+              "version": 2
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true,
+      "anomalies": {
+        "dirtyReads": 0,
+        "nonRepeatableReads": 1
+      }
+    },
+    {
+      "level": "READ COMMITTED",
+      "id": "Case 3",
+      "title": "Concurrent WRITES of the same item at Nodes 1, 2 and 3",
+      "setup": "Row owned by Node 3. Writers at Nodes 1, 2 and 3 set delay to 100, 110 and 120 at the same time; each holds its locks 600 ms.",
+      "steps": [
+        {
+          "title": "Value before",
+          "data": {
+            "delay": 10,
+            "cancelled": 0,
+            "version": 1
+          }
+        },
+        {
+          "title": "Three concurrent writers",
+          "data": [
+            {
+              "origin": 1,
+              "status": 200,
+              "setDelay": 100,
+              "version": 3,
+              "appliedOn": [
+                1,
+                3
+              ],
+              "ms": 1221
+            },
+            {
+              "origin": 2,
+              "status": 200,
+              "setDelay": 110,
+              "version": 2,
+              "appliedOn": [
+                1,
+                3
+              ],
+              "ms": 615
+            },
+            {
+              "origin": 3,
+              "status": 200,
+              "setDelay": 120,
+              "version": 4,
+              "appliedOn": [
+                1,
+                3
+              ],
+              "ms": 1828
+            }
+          ]
+        },
+        {
+          "title": "Replica copies after the case",
+          "data": {
+            "central": {
+              "delay": 120,
+              "cancelled": 0,
+              "version": 4
+            },
+            "owner": {
+              "delay": 120,
+              "cancelled": 0,
+              "version": 4
+            },
+            "servedBy": [
+              1,
+              3
+            ]
+          }
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20039,
+            "n2": 10021,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "All three writers committed",
+          "pass": true,
+          "detail": [
+            200,
+            200,
+            200
+          ]
+        },
+        {
+          "name": "Writers were serialized by the row lock (versions are before+1, +2, +3 - no lost update)",
+          "pass": true,
+          "detail": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "name": "Writers did not overlap (wall time >= 1400 ms for 3 x 600 ms holds)",
+          "pass": true,
+          "detail": "1828 ms"
+        },
+        {
+          "name": "Central and owner replica identical",
+          "pass": true,
+          "detail": {
+            "central": {
+              "delay": 120,
+              "cancelled": 0,
+              "version": 4
+            },
+            "owner": {
+              "delay": 120,
+              "cancelled": 0,
+              "version": 4
+            },
+            "servedBy": [
+              1,
+              3
+            ]
+          }
+        },
+        {
+          "name": "Final value is the value of the last writer in the serial order",
+          "pass": true,
+          "detail": {
+            "expectedDelay": 120,
+            "actual": {
+              "delay": 120,
+              "cancelled": 0,
+              "version": 4
+            }
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20039,
+            "n2": 10021,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true
+    },
+    {
+      "level": "READ COMMITTED",
+      "id": "Case 3b",
+      "title": "Concurrent INSERTs of the same new key at Nodes 1, 2 and 3",
+      "setup": "Three clients insert the same stop_event_key with different delays (201, 202, 203). Exactly one must win.",
+      "steps": [
+        {
+          "title": "Concurrent inserts",
+          "data": [
+            {
+              "origin": 1,
+              "status": 409,
+              "error": "Row 1796309966722021 already exists"
+            },
+            {
+              "origin": 2,
+              "status": 201,
+              "version": 1
+            },
+            {
+              "origin": 3,
+              "status": 409,
+              "error": "Row 1796309966722021 already exists"
+            }
+          ]
+        },
+        {
+          "title": "Replica copies after the case",
+          "data": {
+            "central": {
+              "delay": 202,
+              "cancelled": 0,
+              "version": 1
+            },
+            "owner": {
+              "delay": 202,
+              "cancelled": 0,
+              "version": 1
+            },
+            "servedBy": [
+              1,
+              3
+            ]
+          }
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20039,
+            "n2": 10021,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "Exactly one insert succeeded (201)",
+          "pass": true,
+          "detail": [
+            409,
+            201,
+            409
+          ]
+        },
+        {
+          "name": "The others were rejected as duplicates (409)",
+          "pass": true,
+          "detail": [
+            409,
+            201,
+            409
+          ]
+        },
+        {
+          "name": "Central and owner replica identical and hold the winner's value",
+          "pass": true,
+          "detail": {
+            "central": {
+              "delay": 202,
+              "cancelled": 0,
+              "version": 1
+            },
+            "owner": {
+              "delay": 202,
+              "cancelled": 0,
+              "version": 1
+            },
+            "servedBy": [
+              1,
+              3
+            ]
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20039,
+            "n2": 10021,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true
+    },
+    {
+      "level": "READ COMMITTED",
+      "id": "Case 3c",
+      "title": "Writes to DIFFERENT items at different nodes run in parallel",
+      "setup": "Node 2 updates an even-key row and Node 3 an odd-key row at the same time, each holding locks 700 ms. Row locks must not serialize unrelated rows.",
+      "steps": [
+        {
+          "title": "Two concurrent writers",
+          "data": [
+            {
+              "origin": 2,
+              "status": 200,
+              "version": 2,
+              "appliedOn": [
+                1,
+                2
+              ],
+              "ms": 712
+            },
+            {
+              "origin": 3,
+              "status": 200,
+              "version": 2,
+              "appliedOn": [
+                1,
+                3
+              ],
+              "ms": 713
+            }
+          ]
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20040,
+            "n2": 10022,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "Both writers committed",
+          "pass": true,
+          "detail": [
+            200,
+            200
+          ]
+        },
+        {
+          "name": "They ran in parallel (wall time < 1300 ms for 2 x 700 ms holds)",
+          "pass": true,
+          "detail": "714 ms"
+        },
+        {
+          "name": "Both rows identical on their two replicas with the new values",
+          "pass": true,
+          "detail": {
+            "a": {
+              "central": {
+                "delay": 31,
+                "cancelled": 0,
+                "version": 2
+              },
+              "owner": {
+                "delay": 31,
+                "cancelled": 0,
+                "version": 2
+              },
+              "servedBy": [
+                1,
+                2
+              ]
+            },
+            "b": {
+              "central": {
+                "delay": 32,
+                "cancelled": 0,
+                "version": 2
+              },
+              "owner": {
+                "delay": 32,
+                "cancelled": 0,
+                "version": 2
+              },
+              "servedBy": [
+                1,
+                3
+              ]
+            }
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20040,
+            "n2": 10022,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true
+    },
+    {
+      "level": "READ COMMITTED",
+      "id": "Case 3d",
+      "title": "Stress: 12 concurrent writers on one item (all nodes)",
+      "setup": "Twelve updates (origins rotating over Nodes 1-3, delay = 1..12) hit one row at the same instant.",
+      "steps": [
+        {
+          "title": "Outcome",
+          "data": {
+            "committed": 12,
+            "failed": []
+          }
+        },
+        {
+          "title": "Replica copies after the case",
+          "data": {
+            "central": {
+              "delay": 12,
+              "cancelled": 0,
+              "version": 13
+            },
+            "owner": {
+              "delay": 12,
+              "cancelled": 0,
+              "version": 13
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "All 12 writers committed (deadlock victims are retried)",
+          "pass": true,
+          "detail": [
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200
+          ]
+        },
+        {
+          "name": "Versions are exactly before+1 ... before+12 - no lost or duplicated update",
+          "pass": true,
+          "detail": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ]
+        },
+        {
+          "name": "Both replicas identical and equal to the last committed writer",
+          "pass": true,
+          "detail": {
+            "central": {
+              "delay": 12,
+              "cancelled": 0,
+              "version": 13
+            },
+            "owner": {
+              "delay": 12,
+              "cancelled": 0,
+              "version": 13
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true
+    },
+    {
+      "level": "REPEATABLE READ",
+      "id": "Case 1",
+      "title": "Concurrent READS of the same item at Nodes 1, 2 and 3",
+      "setup": "Row owned by Node 2. Three clients (origin Node 1, 2, 3) read it at the same time; each keeps its transaction open 300 ms and reads twice.",
+      "steps": [
+        {
+          "title": "Three concurrent reads",
+          "data": [
+            {
+              "origin": 1,
+              "status": 200,
+              "servedBy": 1,
+              "firstRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "secondRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "ms": 306
+            },
+            {
+              "origin": 2,
+              "status": 200,
+              "servedBy": 2,
+              "firstRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "secondRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "ms": 305
+            },
+            {
+              "origin": 3,
+              "status": 200,
+              "servedBy": 1,
+              "firstRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "secondRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "ms": 304
+            }
+          ]
+        },
+        {
+          "title": "Replica copies after the reads",
+          "data": {
+            "central": {
+              "delay": 10,
+              "cancelled": 0,
+              "version": 1
+            },
+            "owner": {
+              "delay": 10,
+              "cancelled": 0,
+              "version": 1
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "All three reads succeeded",
+          "pass": true,
+          "detail": [
+            200,
+            200,
+            200
+          ]
+        },
+        {
+          "name": "All nodes returned the same value",
+          "pass": true,
+          "detail": [
+            "{\"delay\":10,\"cancelled\":0,\"version\":1}"
+          ]
+        },
+        {
+          "name": "Each reader saw the same value twice (no writer present)",
+          "pass": true,
+          "detail": null
+        },
+        {
+          "name": "Readers did not block each other (wall time < 900 ms for 3 x 300 ms holds)",
+          "pass": true,
+          "detail": "306 ms"
+        },
+        {
+          "name": "Central and owner replica identical",
+          "pass": true,
+          "detail": {
+            "central": {
+              "delay": 10,
+              "cancelled": 0,
+              "version": 1
+            },
+            "owner": {
+              "delay": 10,
+              "cancelled": 0,
+              "version": 1
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true
+    },
+    {
+      "level": "REPEATABLE READ",
+      "id": "Case 2",
+      "title": "One WRITE while other nodes READ the same item",
+      "setup": "Writer at Node 2 updates the delay and holds its locks 1500 ms before commit. 300 ms later four readers start: Nodes 1, 2, 3 (single read) and Node 1 (reads twice, 2000 ms apart).",
+      "steps": [
+        {
+          "title": "Value before",
+          "data": {
+            "delay": 10,
+            "cancelled": 0,
+            "version": 1
+          }
+        },
+        {
+          "title": "Writer (Node 2)",
+          "data": {
+            "status": 200,
+            "version": 2,
+            "appliedOn": [
+              1,
+              2
+            ],
+            "newDelay": 17
+          }
+        },
+        {
+          "title": "Readers",
+          "data": [
+            {
+              "reader": "origin 1",
+              "servedBy": 1,
+              "waitedMs": 5,
+              "firstRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "secondRead": null,
+              "dirtyRead": false,
+              "nonRepeatableRead": false
+            },
+            {
+              "reader": "origin 2",
+              "servedBy": 2,
+              "waitedMs": 5,
+              "firstRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "secondRead": null,
+              "dirtyRead": false,
+              "nonRepeatableRead": false
+            },
+            {
+              "reader": "origin 3",
+              "servedBy": 1,
+              "waitedMs": 5,
+              "firstRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "secondRead": null,
+              "dirtyRead": false,
+              "nonRepeatableRead": false
+            },
+            {
+              "reader": "origin 1 (reads twice)",
+              "servedBy": 1,
+              "waitedMs": 2007,
+              "firstRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "secondRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "dirtyRead": false,
+              "nonRepeatableRead": false
+            }
+          ]
+        },
+        {
+          "title": "Replica copies after the case",
+          "data": {
+            "central": {
+              "delay": 17,
+              "cancelled": 0,
+              "version": 2
+            },
+            "owner": {
+              "delay": 17,
+              "cancelled": 0,
+              "version": 2
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "Writer committed on both replicas",
+          "pass": true,
+          "detail": {
+            "txnId": "b14dd373-c7dd-4d58-a3e3-b3698a3c20c4",
+            "op": "UPDATE",
+            "key": 1796309966722030,
+            "version": 2,
+            "origin": 2,
+            "owner": 2,
+            "isolation": "REPEATABLE READ",
+            "appliedOn": [
+              1,
+              2
+            ],
+            "pendingFor": [],
+            "committedAt": 1796309981158,
+            "ms": 1512
+          }
+        },
+        {
+          "name": "All readers succeeded",
+          "pass": true,
+          "detail": [
+            200,
+            200,
+            200,
+            200
+          ]
+        },
+        {
+          "name": "No dirty reads (guaranteed from READ COMMITTED up) - observed 0",
+          "pass": true,
+          "detail": {
+            "dirtyReads": 0,
+            "nonRepeatableReads": 0
+          }
+        },
+        {
+          "name": "No non-repeatable reads (guaranteed from REPEATABLE READ up) - observed 0",
+          "pass": true,
+          "detail": {
+            "dirtyReads": 0,
+            "nonRepeatableReads": 0
+          }
+        },
+        {
+          "name": "Both replicas hold the writer's value and version",
+          "pass": true,
+          "detail": {
+            "central": {
+              "delay": 17,
+              "cancelled": 0,
+              "version": 2
+            },
+            "owner": {
+              "delay": 17,
+              "cancelled": 0,
+              "version": 2
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true,
+      "anomalies": {
+        "dirtyReads": 0,
+        "nonRepeatableReads": 0
+      }
+    },
+    {
+      "level": "REPEATABLE READ",
+      "id": "Case 3",
+      "title": "Concurrent WRITES of the same item at Nodes 1, 2 and 3",
+      "setup": "Row owned by Node 3. Writers at Nodes 1, 2 and 3 set delay to 100, 110 and 120 at the same time; each holds its locks 600 ms.",
+      "steps": [
+        {
+          "title": "Value before",
+          "data": {
+            "delay": 10,
+            "cancelled": 0,
+            "version": 1
+          }
+        },
+        {
+          "title": "Three concurrent writers",
+          "data": [
+            {
+              "origin": 1,
+              "status": 200,
+              "setDelay": 100,
+              "version": 2,
+              "appliedOn": [
+                1,
+                3
+              ],
+              "ms": 615
+            },
+            {
+              "origin": 2,
+              "status": 200,
+              "setDelay": 110,
+              "version": 3,
+              "appliedOn": [
+                1,
+                3
+              ],
+              "ms": 1237
+            },
+            {
+              "origin": 3,
+              "status": 200,
+              "setDelay": 120,
+              "version": 4,
+              "appliedOn": [
+                1,
+                3
+              ],
+              "ms": 1826
+            }
+          ]
+        },
+        {
+          "title": "Replica copies after the case",
+          "data": {
+            "central": {
+              "delay": 120,
+              "cancelled": 0,
+              "version": 4
+            },
+            "owner": {
+              "delay": 120,
+              "cancelled": 0,
+              "version": 4
+            },
+            "servedBy": [
+              1,
+              3
+            ]
+          }
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20039,
+            "n2": 10021,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "All three writers committed",
+          "pass": true,
+          "detail": [
+            200,
+            200,
+            200
+          ]
+        },
+        {
+          "name": "Writers were serialized by the row lock (versions are before+1, +2, +3 - no lost update)",
+          "pass": true,
+          "detail": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "name": "Writers did not overlap (wall time >= 1400 ms for 3 x 600 ms holds)",
+          "pass": true,
+          "detail": "1827 ms"
+        },
+        {
+          "name": "Central and owner replica identical",
+          "pass": true,
+          "detail": {
+            "central": {
+              "delay": 120,
+              "cancelled": 0,
+              "version": 4
+            },
+            "owner": {
+              "delay": 120,
+              "cancelled": 0,
+              "version": 4
+            },
+            "servedBy": [
+              1,
+              3
+            ]
+          }
+        },
+        {
+          "name": "Final value is the value of the last writer in the serial order",
+          "pass": true,
+          "detail": {
+            "expectedDelay": 120,
+            "actual": {
+              "delay": 120,
+              "cancelled": 0,
+              "version": 4
+            }
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20039,
+            "n2": 10021,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true
+    },
+    {
+      "level": "REPEATABLE READ",
+      "id": "Case 3b",
+      "title": "Concurrent INSERTs of the same new key at Nodes 1, 2 and 3",
+      "setup": "Three clients insert the same stop_event_key with different delays (201, 202, 203). Exactly one must win.",
+      "steps": [
+        {
+          "title": "Concurrent inserts",
+          "data": [
+            {
+              "origin": 1,
+              "status": 409,
+              "error": "Row 1796309966722035 already exists"
+            },
+            {
+              "origin": 2,
+              "status": 409,
+              "error": "Row 1796309966722035 already exists"
+            },
+            {
+              "origin": 3,
+              "status": 201,
+              "version": 1
+            }
+          ]
+        },
+        {
+          "title": "Replica copies after the case",
+          "data": {
+            "central": {
+              "delay": 203,
+              "cancelled": 0,
+              "version": 1
+            },
+            "owner": {
+              "delay": 203,
+              "cancelled": 0,
+              "version": 1
+            },
+            "servedBy": [
+              1,
+              3
+            ]
+          }
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20039,
+            "n2": 10021,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "Exactly one insert succeeded (201)",
+          "pass": true,
+          "detail": [
+            409,
+            409,
+            201
+          ]
+        },
+        {
+          "name": "The others were rejected as duplicates (409)",
+          "pass": true,
+          "detail": [
+            409,
+            409,
+            201
+          ]
+        },
+        {
+          "name": "Central and owner replica identical and hold the winner's value",
+          "pass": true,
+          "detail": {
+            "central": {
+              "delay": 203,
+              "cancelled": 0,
+              "version": 1
+            },
+            "owner": {
+              "delay": 203,
+              "cancelled": 0,
+              "version": 1
+            },
+            "servedBy": [
+              1,
+              3
+            ]
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20039,
+            "n2": 10021,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true
+    },
+    {
+      "level": "REPEATABLE READ",
+      "id": "Case 3c",
+      "title": "Writes to DIFFERENT items at different nodes run in parallel",
+      "setup": "Node 2 updates an even-key row and Node 3 an odd-key row at the same time, each holding locks 700 ms. Row locks must not serialize unrelated rows.",
+      "steps": [
+        {
+          "title": "Two concurrent writers",
+          "data": [
+            {
+              "origin": 2,
+              "status": 200,
+              "version": 2,
+              "appliedOn": [
+                1,
+                2
+              ],
+              "ms": 712
+            },
+            {
+              "origin": 3,
+              "status": 200,
+              "version": 2,
+              "appliedOn": [
+                1,
+                3
+              ],
+              "ms": 713
+            }
+          ]
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20040,
+            "n2": 10022,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "Both writers committed",
+          "pass": true,
+          "detail": [
+            200,
+            200
+          ]
+        },
+        {
+          "name": "They ran in parallel (wall time < 1300 ms for 2 x 700 ms holds)",
+          "pass": true,
+          "detail": "713 ms"
+        },
+        {
+          "name": "Both rows identical on their two replicas with the new values",
+          "pass": true,
+          "detail": {
+            "a": {
+              "central": {
+                "delay": 31,
+                "cancelled": 0,
+                "version": 2
+              },
+              "owner": {
+                "delay": 31,
+                "cancelled": 0,
+                "version": 2
+              },
+              "servedBy": [
+                1,
+                2
+              ]
+            },
+            "b": {
+              "central": {
+                "delay": 32,
+                "cancelled": 0,
+                "version": 2
+              },
+              "owner": {
+                "delay": 32,
+                "cancelled": 0,
+                "version": 2
+              },
+              "servedBy": [
+                1,
+                3
+              ]
+            }
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20040,
+            "n2": 10022,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true
+    },
+    {
+      "level": "REPEATABLE READ",
+      "id": "Case 3d",
+      "title": "Stress: 12 concurrent writers on one item (all nodes)",
+      "setup": "Twelve updates (origins rotating over Nodes 1-3, delay = 1..12) hit one row at the same instant.",
+      "steps": [
+        {
+          "title": "Outcome",
+          "data": {
+            "committed": 12,
+            "failed": []
+          }
+        },
+        {
+          "title": "Replica copies after the case",
+          "data": {
+            "central": {
+              "delay": 11,
+              "cancelled": 0,
+              "version": 13
+            },
+            "owner": {
+              "delay": 11,
+              "cancelled": 0,
+              "version": 13
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "All 12 writers committed (deadlock victims are retried)",
+          "pass": true,
+          "detail": [
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200
+          ]
+        },
+        {
+          "name": "Versions are exactly before+1 ... before+12 - no lost or duplicated update",
+          "pass": true,
+          "detail": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ]
+        },
+        {
+          "name": "Both replicas identical and equal to the last committed writer",
+          "pass": true,
+          "detail": {
+            "central": {
+              "delay": 11,
+              "cancelled": 0,
+              "version": 13
+            },
+            "owner": {
+              "delay": 11,
+              "cancelled": 0,
+              "version": 13
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true
+    },
+    {
+      "level": "SERIALIZABLE",
+      "id": "Case 1",
+      "title": "Concurrent READS of the same item at Nodes 1, 2 and 3",
+      "setup": "Row owned by Node 2. Three clients (origin Node 1, 2, 3) read it at the same time; each keeps its transaction open 300 ms and reads twice.",
+      "steps": [
+        {
+          "title": "Three concurrent reads",
+          "data": [
+            {
+              "origin": 1,
+              "status": 200,
+              "servedBy": 1,
+              "firstRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "secondRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "ms": 305
+            },
+            {
+              "origin": 2,
+              "status": 200,
+              "servedBy": 2,
+              "firstRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "secondRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "ms": 304
+            },
+            {
+              "origin": 3,
+              "status": 200,
+              "servedBy": 1,
+              "firstRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "secondRead": {
+                "delay": 10,
+                "cancelled": 0,
+                "version": 1
+              },
+              "ms": 305
+            }
+          ]
+        },
+        {
+          "title": "Replica copies after the reads",
+          "data": {
+            "central": {
+              "delay": 10,
+              "cancelled": 0,
+              "version": 1
+            },
+            "owner": {
+              "delay": 10,
+              "cancelled": 0,
+              "version": 1
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "All three reads succeeded",
+          "pass": true,
+          "detail": [
+            200,
+            200,
+            200
+          ]
+        },
+        {
+          "name": "All nodes returned the same value",
+          "pass": true,
+          "detail": [
+            "{\"delay\":10,\"cancelled\":0,\"version\":1}"
+          ]
+        },
+        {
+          "name": "Each reader saw the same value twice (no writer present)",
+          "pass": true,
+          "detail": null
+        },
+        {
+          "name": "Readers did not block each other (wall time < 900 ms for 3 x 300 ms holds)",
+          "pass": true,
+          "detail": "306 ms"
+        },
+        {
+          "name": "Central and owner replica identical",
+          "pass": true,
+          "detail": {
+            "central": {
+              "delay": 10,
+              "cancelled": 0,
+              "version": 1
+            },
+            "owner": {
+              "delay": 10,
+              "cancelled": 0,
+              "version": 1
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true
+    },
+    {
+      "level": "SERIALIZABLE",
+      "id": "Case 2",
+      "title": "One WRITE while other nodes READ the same item",
+      "setup": "Writer at Node 2 updates the delay and holds its locks 1500 ms before commit. 300 ms later four readers start: Nodes 1, 2, 3 (single read) and Node 1 (reads twice, 2000 ms apart).",
+      "steps": [
+        {
+          "title": "Value before",
+          "data": {
+            "delay": 10,
+            "cancelled": 0,
+            "version": 1
+          }
+        },
+        {
+          "title": "Writer (Node 2)",
+          "data": {
+            "status": 200,
+            "version": 2,
+            "appliedOn": [
+              1,
+              2
+            ],
+            "newDelay": 17
+          }
+        },
+        {
+          "title": "Readers",
+          "data": [
+            {
+              "reader": "origin 1",
+              "servedBy": 1,
+              "waitedMs": 1209,
+              "firstRead": {
+                "delay": 17,
+                "cancelled": 0,
+                "version": 2
+              },
+              "secondRead": null,
+              "dirtyRead": false,
+              "nonRepeatableRead": false
+            },
+            {
+              "reader": "origin 2",
+              "servedBy": 2,
+              "waitedMs": 1210,
+              "firstRead": {
+                "delay": 17,
+                "cancelled": 0,
+                "version": 2
+              },
+              "secondRead": null,
+              "dirtyRead": false,
+              "nonRepeatableRead": false
+            },
+            {
+              "reader": "origin 3",
+              "servedBy": 1,
+              "waitedMs": 1208,
+              "firstRead": {
+                "delay": 17,
+                "cancelled": 0,
+                "version": 2
+              },
+              "secondRead": null,
+              "dirtyRead": false,
+              "nonRepeatableRead": false
+            },
+            {
+              "reader": "origin 1 (reads twice)",
+              "servedBy": 1,
+              "waitedMs": 3210,
+              "firstRead": {
+                "delay": 17,
+                "cancelled": 0,
+                "version": 2
+              },
+              "secondRead": {
+                "delay": 17,
+                "cancelled": 0,
+                "version": 2
+              },
+              "dirtyRead": false,
+              "nonRepeatableRead": false
+            }
+          ]
+        },
+        {
+          "title": "Replica copies after the case",
+          "data": {
+            "central": {
+              "delay": 17,
+              "cancelled": 0,
+              "version": 2
+            },
+            "owner": {
+              "delay": 17,
+              "cancelled": 0,
+              "version": 2
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "Writer committed on both replicas",
+          "pass": true,
+          "detail": {
+            "txnId": "67d49b71-4704-4885-898f-79b54771698c",
+            "op": "UPDATE",
+            "key": 1796309966722044,
+            "version": 2,
+            "origin": 2,
+            "owner": 2,
+            "isolation": "SERIALIZABLE",
+            "appliedOn": [
+              1,
+              2
+            ],
+            "pendingFor": [],
+            "committedAt": 1796309987394,
+            "ms": 1513
+          }
+        },
+        {
+          "name": "All readers succeeded",
+          "pass": true,
+          "detail": [
+            200,
+            200,
+            200,
+            200
+          ]
+        },
+        {
+          "name": "No dirty reads (guaranteed from READ COMMITTED up) - observed 0",
+          "pass": true,
+          "detail": {
+            "dirtyReads": 0,
+            "nonRepeatableReads": 0
+          }
+        },
+        {
+          "name": "No non-repeatable reads (guaranteed from REPEATABLE READ up) - observed 0",
+          "pass": true,
+          "detail": {
+            "dirtyReads": 0,
+            "nonRepeatableReads": 0
+          }
+        },
+        {
+          "name": "Readers waited for the writer and saw the committed value",
+          "pass": true,
+          "detail": [
+            1209,
+            1210,
+            1208,
+            3210
+          ]
+        },
+        {
+          "name": "Both replicas hold the writer's value and version",
+          "pass": true,
+          "detail": {
+            "central": {
+              "delay": 17,
+              "cancelled": 0,
+              "version": 2
+            },
+            "owner": {
+              "delay": 17,
+              "cancelled": 0,
+              "version": 2
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true,
+      "anomalies": {
+        "dirtyReads": 0,
+        "nonRepeatableReads": 0
+      }
+    },
+    {
+      "level": "SERIALIZABLE",
+      "id": "Case 3",
+      "title": "Concurrent WRITES of the same item at Nodes 1, 2 and 3",
+      "setup": "Row owned by Node 3. Writers at Nodes 1, 2 and 3 set delay to 100, 110 and 120 at the same time; each holds its locks 600 ms.",
+      "steps": [
+        {
+          "title": "Value before",
+          "data": {
+            "delay": 10,
+            "cancelled": 0,
+            "version": 1
+          }
+        },
+        {
+          "title": "Three concurrent writers",
+          "data": [
+            {
+              "origin": 1,
+              "status": 200,
+              "setDelay": 100,
+              "version": 3,
+              "appliedOn": [
+                1,
+                3
+              ],
+              "ms": 1218
+            },
+            {
+              "origin": 2,
+              "status": 200,
+              "setDelay": 110,
+              "version": 2,
+              "appliedOn": [
+                1,
+                3
+              ],
+              "ms": 613
+            },
+            {
+              "origin": 3,
+              "status": 200,
+              "setDelay": 120,
+              "version": 4,
+              "appliedOn": [
+                1,
+                3
+              ],
+              "ms": 1825
+            }
+          ]
+        },
+        {
+          "title": "Replica copies after the case",
+          "data": {
+            "central": {
+              "delay": 120,
+              "cancelled": 0,
+              "version": 4
+            },
+            "owner": {
+              "delay": 120,
+              "cancelled": 0,
+              "version": 4
+            },
+            "servedBy": [
+              1,
+              3
+            ]
+          }
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20039,
+            "n2": 10021,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "All three writers committed",
+          "pass": true,
+          "detail": [
+            200,
+            200,
+            200
+          ]
+        },
+        {
+          "name": "Writers were serialized by the row lock (versions are before+1, +2, +3 - no lost update)",
+          "pass": true,
+          "detail": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "name": "Writers did not overlap (wall time >= 1400 ms for 3 x 600 ms holds)",
+          "pass": true,
+          "detail": "1826 ms"
+        },
+        {
+          "name": "Central and owner replica identical",
+          "pass": true,
+          "detail": {
+            "central": {
+              "delay": 120,
+              "cancelled": 0,
+              "version": 4
+            },
+            "owner": {
+              "delay": 120,
+              "cancelled": 0,
+              "version": 4
+            },
+            "servedBy": [
+              1,
+              3
+            ]
+          }
+        },
+        {
+          "name": "Final value is the value of the last writer in the serial order",
+          "pass": true,
+          "detail": {
+            "expectedDelay": 120,
+            "actual": {
+              "delay": 120,
+              "cancelled": 0,
+              "version": 4
+            }
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20039,
+            "n2": 10021,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true
+    },
+    {
+      "level": "SERIALIZABLE",
+      "id": "Case 3b",
+      "title": "Concurrent INSERTs of the same new key at Nodes 1, 2 and 3",
+      "setup": "Three clients insert the same stop_event_key with different delays (201, 202, 203). Exactly one must win.",
+      "steps": [
+        {
+          "title": "Concurrent inserts",
+          "data": [
+            {
+              "origin": 1,
+              "status": 409,
+              "error": "Row 1796309966722049 already exists"
+            },
+            {
+              "origin": 2,
+              "status": 201,
+              "version": 1
+            },
+            {
+              "origin": 3,
+              "status": 409,
+              "error": "Row 1796309966722049 already exists"
+            }
+          ]
+        },
+        {
+          "title": "Replica copies after the case",
+          "data": {
+            "central": {
+              "delay": 202,
+              "cancelled": 0,
+              "version": 1
+            },
+            "owner": {
+              "delay": 202,
+              "cancelled": 0,
+              "version": 1
+            },
+            "servedBy": [
+              1,
+              3
+            ]
+          }
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20039,
+            "n2": 10021,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "Exactly one insert succeeded (201)",
+          "pass": true,
+          "detail": [
+            409,
+            201,
+            409
+          ]
+        },
+        {
+          "name": "The others were rejected as duplicates (409)",
+          "pass": true,
+          "detail": [
+            409,
+            201,
+            409
+          ]
+        },
+        {
+          "name": "Central and owner replica identical and hold the winner's value",
+          "pass": true,
+          "detail": {
+            "central": {
+              "delay": 202,
+              "cancelled": 0,
+              "version": 1
+            },
+            "owner": {
+              "delay": 202,
+              "cancelled": 0,
+              "version": 1
+            },
+            "servedBy": [
+              1,
+              3
+            ]
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20039,
+            "n2": 10021,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true
+    },
+    {
+      "level": "SERIALIZABLE",
+      "id": "Case 3c",
+      "title": "Writes to DIFFERENT items at different nodes run in parallel",
+      "setup": "Node 2 updates an even-key row and Node 3 an odd-key row at the same time, each holding locks 700 ms. Row locks must not serialize unrelated rows.",
+      "steps": [
+        {
+          "title": "Two concurrent writers",
+          "data": [
+            {
+              "origin": 2,
+              "status": 200,
+              "version": 2,
+              "appliedOn": [
+                1,
+                2
+              ],
+              "ms": 714
+            },
+            {
+              "origin": 3,
+              "status": 200,
+              "version": 2,
+              "appliedOn": [
+                1,
+                3
+              ],
+              "ms": 712
+            }
+          ]
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20040,
+            "n2": 10022,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "Both writers committed",
+          "pass": true,
+          "detail": [
+            200,
+            200
+          ]
+        },
+        {
+          "name": "They ran in parallel (wall time < 1300 ms for 2 x 700 ms holds)",
+          "pass": true,
+          "detail": "714 ms"
+        },
+        {
+          "name": "Both rows identical on their two replicas with the new values",
+          "pass": true,
+          "detail": {
+            "a": {
+              "central": {
+                "delay": 31,
+                "cancelled": 0,
+                "version": 2
+              },
+              "owner": {
+                "delay": 31,
+                "cancelled": 0,
+                "version": 2
+              },
+              "servedBy": [
+                1,
+                2
+              ]
+            },
+            "b": {
+              "central": {
+                "delay": 32,
+                "cancelled": 0,
+                "version": 2
+              },
+              "owner": {
+                "delay": 32,
+                "cancelled": 0,
+                "version": 2
+              },
+              "servedBy": [
+                1,
+                3
+              ]
+            }
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20040,
+            "n2": 10022,
+            "n3": 10018,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true
+    },
+    {
+      "level": "SERIALIZABLE",
+      "id": "Case 3d",
+      "title": "Stress: 12 concurrent writers on one item (all nodes)",
+      "setup": "Twelve updates (origins rotating over Nodes 1-3, delay = 1..12) hit one row at the same instant.",
+      "steps": [
+        {
+          "title": "Outcome",
+          "data": {
+            "committed": 12,
+            "failed": []
+          }
+        },
+        {
+          "title": "Replica copies after the case",
+          "data": {
+            "central": {
+              "delay": 12,
+              "cancelled": 0,
+              "version": 13
+            },
+            "owner": {
+              "delay": 12,
+              "cancelled": 0,
+              "version": 13
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "title": "Consistency check (Node 1 = Node 2 + Node 3, fragments identical)",
+          "data": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "All 12 writers committed (deadlock victims are retried)",
+          "pass": true,
+          "detail": [
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200
+          ]
+        },
+        {
+          "name": "Versions are exactly before+1 ... before+12 - no lost or duplicated update",
+          "pass": true,
+          "detail": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ]
+        },
+        {
+          "name": "Both replicas identical and equal to the last committed writer",
+          "pass": true,
+          "detail": {
+            "central": {
+              "delay": 12,
+              "cancelled": 0,
+              "version": 13
+            },
+            "owner": {
+              "delay": 12,
+              "cancelled": 0,
+              "version": 13
+            },
+            "servedBy": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "name": "Database is consistent after the case",
+          "pass": true,
+          "detail": {
+            "n1": 20039,
+            "n2": 10022,
+            "n3": 10017,
+            "fragmentsMatch": [
+              true,
+              true
+            ]
+          }
+        }
+      ],
+      "pass": true
+    }
+  ]
+}

@@ -1,0 +1,6478 @@
+[
+  {
+    "scenario": "concurrency-case1",
+    "description": "Concurrent transactions at Nodes 1, 2 and 3 read the same data item",
+    "isolation": "READ UNCOMMITTED",
+    "startedAt": "2026-12-03T14:58:15.007Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Three concurrent reads of the same row",
+        "data": [
+          {
+            "origin": 1,
+            "servedBy": 1,
+            "ms": 306,
+            "row": {
+              "key": 2,
+              "delay": 51,
+              "cancelled": 0,
+              "version": 103
+            },
+            "secondRead": {
+              "key": 2,
+              "delay": 51,
+              "cancelled": 0,
+              "version": 103
+            }
+          },
+          {
+            "origin": 2,
+            "servedBy": 2,
+            "ms": 306,
+            "row": {
+              "key": 2,
+              "delay": 51,
+              "cancelled": 0,
+              "version": 103
+            },
+            "secondRead": {
+              "key": 2,
+              "delay": 51,
+              "cancelled": 0,
+              "version": 103
+            }
+          },
+          {
+            "origin": 3,
+            "servedBy": 1,
+            "ms": 306,
+            "row": {
+              "key": 2,
+              "delay": 51,
+              "cancelled": 0,
+              "version": 103
+            },
+            "secondRead": {
+              "key": 2,
+              "delay": 51,
+              "cancelled": 0,
+              "version": 103
+            }
+          }
+        ]
+      },
+      {
+        "step": 2,
+        "title": "All readers saw the same value",
+        "data": {
+          "distinctValues": 1
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20022,
+          "checksum": "4070500995"
+        },
+        "2": {
+          "count": 10013,
+          "checksum": "916771735"
+        },
+        "3": {
+          "count": 10009,
+          "checksum": "3292150036"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10013,
+            "checksum": "916771735"
+          },
+          "local": {
+            "count": 10013,
+            "checksum": "916771735"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10009,
+            "checksum": "3292150036"
+          },
+          "local": {
+            "count": 10009,
+            "checksum": "3292150036"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:15.382Z",
+    "variant": ""
+  },
+  {
+    "scenario": "concurrency-case2",
+    "description": "One transaction writes a row while transactions at other nodes read it",
+    "isolation": "READ UNCOMMITTED",
+    "startedAt": "2026-12-03T14:58:15.385Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Value before",
+        "data": {
+          "key": 2,
+          "delay": 51,
+          "cancelled": 0,
+          "version": 103
+        }
+      },
+      {
+        "step": 2,
+        "title": "Writer (Node 2, holds its locks 1.5 s before commit)",
+        "data": {
+          "version": 104,
+          "appliedOn": [
+            1,
+            2
+          ],
+          "newDelay": 58
+        }
+      },
+      {
+        "step": 3,
+        "title": "Readers",
+        "data": [
+          {
+            "reader": "1: origin 1",
+            "servedBy": 1,
+            "waitedMs": 5,
+            "firstRead": {
+              "key": 2,
+              "delay": 58,
+              "cancelled": 0,
+              "version": 104
+            },
+            "secondRead": null,
+            "dirtyRead": true,
+            "nonRepeatableRead": false
+          },
+          {
+            "reader": "2: origin 2",
+            "servedBy": 2,
+            "waitedMs": 5,
+            "firstRead": {
+              "key": 2,
+              "delay": 51,
+              "cancelled": 0,
+              "version": 103
+            },
+            "secondRead": null,
+            "dirtyRead": false,
+            "nonRepeatableRead": false
+          },
+          {
+            "reader": "3: origin 3",
+            "servedBy": 1,
+            "waitedMs": 8,
+            "firstRead": {
+              "key": 2,
+              "delay": 58,
+              "cancelled": 0,
+              "version": 104
+            },
+            "secondRead": null,
+            "dirtyRead": true,
+            "nonRepeatableRead": false
+          },
+          {
+            "reader": "4: origin 1 (reads twice)",
+            "servedBy": 1,
+            "waitedMs": 2008,
+            "firstRead": {
+              "key": 2,
+              "delay": 58,
+              "cancelled": 0,
+              "version": 104
+            },
+            "secondRead": {
+              "key": 2,
+              "delay": 58,
+              "cancelled": 0,
+              "version": 104
+            },
+            "dirtyRead": true,
+            "nonRepeatableRead": false
+          }
+        ]
+      }
+    ],
+    "pass": true,
+    "anomalies": {
+      "dirtyReads": 3,
+      "nonRepeatableReads": 0
+    },
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20022,
+          "checksum": "4183964403"
+        },
+        "2": {
+          "count": 10013,
+          "checksum": "1029178343"
+        },
+        "3": {
+          "count": 10009,
+          "checksum": "3292150036"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10013,
+            "checksum": "1029178343"
+          },
+          "local": {
+            "count": 10013,
+            "checksum": "1029178343"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10009,
+            "checksum": "3292150036"
+          },
+          "local": {
+            "count": 10009,
+            "checksum": "3292150036"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:17.752Z",
+    "variant": ""
+  },
+  {
+    "scenario": "concurrency-case3",
+    "description": "Transactions at Nodes 1, 2 and 3 write the same data item concurrently",
+    "isolation": "READ UNCOMMITTED",
+    "startedAt": "2026-12-03T14:58:17.755Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Value before",
+        "data": {
+          "key": 1,
+          "delay": 30,
+          "cancelled": null,
+          "version": 106
+        }
+      },
+      {
+        "step": 2,
+        "title": "Three concurrent writers (serialized by the row locks)",
+        "data": [
+          {
+            "origin": 1,
+            "ok": true,
+            "version": 107,
+            "appliedOn": [
+              1,
+              3
+            ],
+            "ms": 636
+          },
+          {
+            "origin": 2,
+            "ok": true,
+            "version": 108,
+            "appliedOn": [
+              1,
+              3
+            ],
+            "ms": 1245
+          },
+          {
+            "origin": 3,
+            "ok": true,
+            "version": 109,
+            "appliedOn": [
+              1,
+              3
+            ],
+            "ms": 1851
+          }
+        ]
+      },
+      {
+        "step": 3,
+        "title": "Value after (central / owner)",
+        "data": {
+          "central": {
+            "key": 1,
+            "delay": 120,
+            "cancelled": null,
+            "version": 109
+          },
+          "owner": {
+            "key": 1,
+            "delay": 120,
+            "cancelled": null,
+            "version": 109
+          }
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20022,
+          "checksum": "795501188"
+        },
+        "2": {
+          "count": 10013,
+          "checksum": "1029178343"
+        },
+        "3": {
+          "count": 10009,
+          "checksum": "305291619"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10013,
+            "checksum": "1029178343"
+          },
+          "local": {
+            "count": 10013,
+            "checksum": "1029178343"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10009,
+            "checksum": "305291619"
+          },
+          "local": {
+            "count": 10009,
+            "checksum": "305291619"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:19.664Z",
+    "variant": ""
+  },
+  {
+    "scenario": "failure-case1",
+    "description": "Replication from Node 2 to the central node fails (central is down)",
+    "isolation": "READ UNCOMMITTED",
+    "startedAt": "2026-12-03T14:58:19.668Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 1 crashed",
+        "data": {
+          "downNodes": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Write issued at Node 2 while Node 1 is down",
+        "data": {
+          "version": 105,
+          "appliedOn": [
+            2
+          ],
+          "queuedFor": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 3,
+        "title": "Replication log (outbox)",
+        "data": {
+          "total": 1,
+          "byTarget": {
+            "node1": 1
+          }
+        }
+      },
+      {
+        "step": 4,
+        "title": "User still reads the new value (shielded from the failure)",
+        "data": {
+          "servedBy": 2,
+          "row": {
+            "key": 2,
+            "delay": 69,
+            "cancelled": 0,
+            "version": 105
+          }
+        }
+      },
+      {
+        "step": 5,
+        "title": "Expected divergence: Node 1 is stale until it recovers",
+        "data": {
+          "consistent": false
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": false,
+      "simulatedDown": [
+        1
+      ],
+      "nodes": {
+        "1": {
+          "count": 20022,
+          "checksum": "795501188"
+        },
+        "2": {
+          "count": 10013,
+          "checksum": "1655127846"
+        },
+        "3": {
+          "count": 10009,
+          "checksum": "305291619"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10013,
+            "checksum": "1029178343"
+          },
+          "local": {
+            "count": 10013,
+            "checksum": "1655127846"
+          },
+          "match": false
+        },
+        "node3": {
+          "central": {
+            "count": 10009,
+            "checksum": "305291619"
+          },
+          "local": {
+            "count": 10009,
+            "checksum": "305291619"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:19.730Z",
+    "leftDown": [
+      1
+    ],
+    "variant": "from=2"
+  },
+  {
+    "scenario": "failure-case1",
+    "description": "Replication from Node 3 to the central node fails (central is down)",
+    "isolation": "READ UNCOMMITTED",
+    "startedAt": "2026-12-03T14:58:19.733Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 1 crashed",
+        "data": {
+          "downNodes": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Write issued at Node 3 while Node 1 is down",
+        "data": {
+          "version": 110,
+          "appliedOn": [
+            3
+          ],
+          "queuedFor": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 3,
+        "title": "Replication log (outbox)",
+        "data": {
+          "total": 1,
+          "byTarget": {
+            "node1": 1
+          }
+        }
+      },
+      {
+        "step": 4,
+        "title": "User still reads the new value (shielded from the failure)",
+        "data": {
+          "servedBy": 3,
+          "row": {
+            "key": 1,
+            "delay": 131,
+            "cancelled": null,
+            "version": 110
+          }
+        }
+      },
+      {
+        "step": 5,
+        "title": "Expected divergence: Node 1 is stale until it recovers",
+        "data": {
+          "consistent": false
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": false,
+      "simulatedDown": [
+        1
+      ],
+      "nodes": {
+        "1": {
+          "count": 20022,
+          "checksum": "1888837189"
+        },
+        "2": {
+          "count": 10013,
+          "checksum": "1655127846"
+        },
+        "3": {
+          "count": 10009,
+          "checksum": "405332908"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10013,
+            "checksum": "1655127846"
+          },
+          "local": {
+            "count": 10013,
+            "checksum": "1655127846"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10009,
+            "checksum": "305291619"
+          },
+          "local": {
+            "count": 10009,
+            "checksum": "405332908"
+          },
+          "match": false
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:19.808Z",
+    "leftDown": [
+      1
+    ],
+    "variant": "from=3"
+  },
+  {
+    "scenario": "failure-case2",
+    "description": "Central node recovers and replays the writes it missed (made at Nodes 2 and 3)",
+    "isolation": "READ UNCOMMITTED",
+    "startedAt": "2026-12-03T14:58:19.812Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 1 crashed",
+        "data": {
+          "downNodes": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Concurrent writes while the node is down",
+        "data": [
+          {
+            "op": "UPDATE",
+            "key": 2,
+            "version": 106,
+            "appliedOn": [
+              2
+            ],
+            "queuedFor": [
+              1
+            ]
+          },
+          {
+            "op": "UPDATE",
+            "key": 4,
+            "version": 93,
+            "appliedOn": [
+              2
+            ],
+            "queuedFor": [
+              1
+            ]
+          },
+          {
+            "op": "INSERT",
+            "key": 1796309899822766,
+            "version": 1,
+            "appliedOn": [
+              2
+            ],
+            "queuedFor": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "step": 3,
+        "title": "State before recovery",
+        "data": {
+          "pending": {
+            "total": 3,
+            "byTarget": {
+              "node1": 3
+            }
+          },
+          "consistent": false
+        }
+      },
+      {
+        "step": 4,
+        "title": "Node 1 comes back online",
+        "data": {
+          "downNodes": []
+        }
+      },
+      {
+        "step": 5,
+        "title": "Replay of the replication log",
+        "data": {
+          "applied": 3,
+          "failed": 0,
+          "rounds": 2
+        }
+      },
+      {
+        "step": 6,
+        "title": "Pending entries after recovery",
+        "data": {
+          "total": 0,
+          "byTarget": {}
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20023,
+          "checksum": "3863213350"
+        },
+        "2": {
+          "count": 10014,
+          "checksum": "4268430986"
+        },
+        "3": {
+          "count": 10009,
+          "checksum": "405332908"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10014,
+            "checksum": "4268430986"
+          },
+          "local": {
+            "count": 10014,
+            "checksum": "4268430986"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10009,
+            "checksum": "405332908"
+          },
+          "local": {
+            "count": 10009,
+            "checksum": "405332908"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:19.969Z",
+    "variant": "from=2"
+  },
+  {
+    "scenario": "failure-case2",
+    "description": "Central node recovers and replays the writes it missed (made at Nodes 3 and 2)",
+    "isolation": "READ UNCOMMITTED",
+    "startedAt": "2026-12-03T14:58:19.972Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 1 crashed",
+        "data": {
+          "downNodes": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Concurrent writes while the node is down",
+        "data": [
+          {
+            "op": "UPDATE",
+            "key": 1,
+            "version": 111,
+            "appliedOn": [
+              3
+            ],
+            "queuedFor": [
+              1
+            ]
+          },
+          {
+            "op": "UPDATE",
+            "key": 3,
+            "version": 62,
+            "appliedOn": [
+              3
+            ],
+            "queuedFor": [
+              1
+            ]
+          },
+          {
+            "op": "INSERT",
+            "key": 1796309899976979,
+            "version": 1,
+            "appliedOn": [
+              3
+            ],
+            "queuedFor": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "step": 3,
+        "title": "State before recovery",
+        "data": {
+          "pending": {
+            "total": 3,
+            "byTarget": {
+              "node1": 3
+            }
+          },
+          "consistent": false
+        }
+      },
+      {
+        "step": 4,
+        "title": "Node 1 comes back online",
+        "data": {
+          "downNodes": []
+        }
+      },
+      {
+        "step": 5,
+        "title": "Replay of the replication log",
+        "data": {
+          "applied": 3,
+          "failed": 0,
+          "rounds": 2
+        }
+      },
+      {
+        "step": 6,
+        "title": "Pending entries after recovery",
+        "data": {
+          "total": 0,
+          "byTarget": {}
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20024,
+          "checksum": "1912319753"
+        },
+        "2": {
+          "count": 10014,
+          "checksum": "4268430986"
+        },
+        "3": {
+          "count": 10010,
+          "checksum": "2408626563"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10014,
+            "checksum": "4268430986"
+          },
+          "local": {
+            "count": 10014,
+            "checksum": "4268430986"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10010,
+            "checksum": "2408626563"
+          },
+          "local": {
+            "count": 10010,
+            "checksum": "2408626563"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:20.098Z",
+    "variant": "from=3"
+  },
+  {
+    "scenario": "failure-case3",
+    "description": "Replication from the central node to Node 2 fails (Node 2 is down)",
+    "isolation": "READ UNCOMMITTED",
+    "startedAt": "2026-12-03T14:58:20.101Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 2 crashed",
+        "data": {
+          "downNodes": [
+            2
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Write issued at Node 1 while Node 2 is down",
+        "data": {
+          "version": 107,
+          "appliedOn": [
+            1
+          ],
+          "queuedFor": [
+            2
+          ]
+        }
+      },
+      {
+        "step": 3,
+        "title": "Replication log (outbox)",
+        "data": {
+          "total": 1,
+          "byTarget": {
+            "node2": 1
+          }
+        }
+      },
+      {
+        "step": 4,
+        "title": "User still reads the new value (shielded from the failure)",
+        "data": {
+          "servedBy": 1,
+          "row": {
+            "key": 2,
+            "delay": 32,
+            "cancelled": 0,
+            "version": 107
+          }
+        }
+      },
+      {
+        "step": 5,
+        "title": "Expected divergence: Node 2 is stale until it recovers",
+        "data": {
+          "consistent": false
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": false,
+      "simulatedDown": [
+        2
+      ],
+      "nodes": {
+        "1": {
+          "count": 20024,
+          "checksum": "4223567260"
+        },
+        "2": {
+          "count": 10014,
+          "checksum": "4268430986"
+        },
+        "3": {
+          "count": 10010,
+          "checksum": "2408626563"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10014,
+            "checksum": "1949187103"
+          },
+          "local": {
+            "count": 10014,
+            "checksum": "4268430986"
+          },
+          "match": false
+        },
+        "node3": {
+          "central": {
+            "count": 10010,
+            "checksum": "2408626563"
+          },
+          "local": {
+            "count": 10010,
+            "checksum": "2408626563"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:20.162Z",
+    "leftDown": [
+      2
+    ],
+    "variant": "node=2"
+  },
+  {
+    "scenario": "failure-case3",
+    "description": "Replication from the central node to Node 3 fails (Node 3 is down)",
+    "isolation": "READ UNCOMMITTED",
+    "startedAt": "2026-12-03T14:58:20.166Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 3 crashed",
+        "data": {
+          "downNodes": [
+            3
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Write issued at Node 1 while Node 3 is down",
+        "data": {
+          "version": 112,
+          "appliedOn": [
+            1
+          ],
+          "queuedFor": [
+            3
+          ]
+        }
+      },
+      {
+        "step": 3,
+        "title": "Replication log (outbox)",
+        "data": {
+          "total": 1,
+          "byTarget": {
+            "node3": 1
+          }
+        }
+      },
+      {
+        "step": 4,
+        "title": "User still reads the new value (shielded from the failure)",
+        "data": {
+          "servedBy": 1,
+          "row": {
+            "key": 1,
+            "delay": 32,
+            "cancelled": null,
+            "version": 112
+          }
+        }
+      },
+      {
+        "step": 5,
+        "title": "Expected divergence: Node 3 is stale until it recovers",
+        "data": {
+          "consistent": false
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": false,
+      "simulatedDown": [
+        3
+      ],
+      "nodes": {
+        "1": {
+          "count": 20024,
+          "checksum": "2683686437"
+        },
+        "2": {
+          "count": 10014,
+          "checksum": "1949187103"
+        },
+        "3": {
+          "count": 10010,
+          "checksum": "2408626563"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10014,
+            "checksum": "1949187103"
+          },
+          "local": {
+            "count": 10014,
+            "checksum": "1949187103"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10010,
+            "checksum": "3957060154"
+          },
+          "local": {
+            "count": 10010,
+            "checksum": "2408626563"
+          },
+          "match": false
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:20.251Z",
+    "leftDown": [
+      3
+    ],
+    "variant": "node=3"
+  },
+  {
+    "scenario": "failure-case4",
+    "description": "Node 2 recovers and replays the writes it missed from the central node",
+    "isolation": "READ UNCOMMITTED",
+    "startedAt": "2026-12-03T14:58:20.254Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 2 crashed",
+        "data": {
+          "downNodes": [
+            2
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Concurrent writes while the node is down",
+        "data": [
+          {
+            "op": "UPDATE",
+            "key": 2,
+            "version": 108,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              2
+            ]
+          },
+          {
+            "op": "UPDATE",
+            "key": 4,
+            "version": 94,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              2
+            ]
+          },
+          {
+            "op": "INSERT",
+            "key": 1796309900263210,
+            "version": 1,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "step": 3,
+        "title": "State before recovery",
+        "data": {
+          "pending": {
+            "total": 3,
+            "byTarget": {
+              "node2": 3
+            }
+          },
+          "consistent": false
+        }
+      },
+      {
+        "step": 4,
+        "title": "Node 2 comes back online",
+        "data": {
+          "downNodes": []
+        }
+      },
+      {
+        "step": 5,
+        "title": "Replay of the replication log",
+        "data": {
+          "applied": 3,
+          "failed": 0,
+          "rounds": 2
+        }
+      },
+      {
+        "step": 6,
+        "title": "Pending entries after recovery",
+        "data": {
+          "total": 0,
+          "byTarget": {}
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20025,
+          "checksum": "3575828286"
+        },
+        "2": {
+          "count": 10015,
+          "checksum": "1056521476"
+        },
+        "3": {
+          "count": 10010,
+          "checksum": "3957060154"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10015,
+            "checksum": "1056521476"
+          },
+          "local": {
+            "count": 10015,
+            "checksum": "1056521476"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10010,
+            "checksum": "3957060154"
+          },
+          "local": {
+            "count": 10010,
+            "checksum": "3957060154"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:20.387Z",
+    "variant": "node=2"
+  },
+  {
+    "scenario": "failure-case4",
+    "description": "Node 3 recovers and replays the writes it missed from the central node",
+    "isolation": "READ UNCOMMITTED",
+    "startedAt": "2026-12-03T14:58:20.390Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 3 crashed",
+        "data": {
+          "downNodes": [
+            3
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Concurrent writes while the node is down",
+        "data": [
+          {
+            "op": "UPDATE",
+            "key": 1,
+            "version": 113,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              3
+            ]
+          },
+          {
+            "op": "UPDATE",
+            "key": 3,
+            "version": 63,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              3
+            ]
+          },
+          {
+            "op": "INSERT",
+            "key": 1796309900392989,
+            "version": 1,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "step": 3,
+        "title": "State before recovery",
+        "data": {
+          "pending": {
+            "total": 3,
+            "byTarget": {
+              "node3": 3
+            }
+          },
+          "consistent": false
+        }
+      },
+      {
+        "step": 4,
+        "title": "Node 3 comes back online",
+        "data": {
+          "downNodes": []
+        }
+      },
+      {
+        "step": 5,
+        "title": "Replay of the replication log",
+        "data": {
+          "applied": 3,
+          "failed": 0,
+          "rounds": 2
+        }
+      },
+      {
+        "step": 6,
+        "title": "Pending entries after recovery",
+        "data": {
+          "total": 0,
+          "byTarget": {}
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20026,
+          "checksum": "1563371861"
+        },
+        "2": {
+          "count": 10015,
+          "checksum": "1056521476"
+        },
+        "3": {
+          "count": 10011,
+          "checksum": "1674974289"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10015,
+            "checksum": "1056521476"
+          },
+          "local": {
+            "count": 10015,
+            "checksum": "1056521476"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10011,
+            "checksum": "1674974289"
+          },
+          "local": {
+            "count": 10011,
+            "checksum": "1674974289"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:20.512Z",
+    "variant": "node=3"
+  },
+  {
+    "scenario": "global-crash",
+    "description": "All nodes crash while concurrent transactions are running; system recovers consistently",
+    "isolation": "READ UNCOMMITTED",
+    "startedAt": "2026-12-03T14:58:20.516Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Global crash while 6 transactions are in flight",
+        "data": {
+          "downNodes": [
+            1,
+            2,
+            3
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "In-flight transactions",
+        "data": {
+          "aborted": 6,
+          "committed": 0,
+          "errors": [
+            "Node 1 is down (simulated crash)"
+          ]
+        }
+      },
+      {
+        "step": 3,
+        "title": "New write while everything is down is rejected cleanly",
+        "data": {
+          "error": "No replica of row 2 is reachable (nodes 1, 2 are down)"
+        }
+      },
+      {
+        "step": 4,
+        "title": "Aborted transactions left no partial writes",
+        "data": {
+          "consistent": true,
+          "versionsUnchanged": true
+        }
+      },
+      {
+        "step": 5,
+        "title": "All nodes recovered; outbox replayed",
+        "data": {
+          "applied": 0,
+          "failed": 0,
+          "rounds": 1
+        }
+      },
+      {
+        "step": 6,
+        "title": "Same transactions retried after recovery",
+        "data": {
+          "succeeded": 6,
+          "of": 6
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20026,
+          "checksum": "464367334"
+        },
+        "2": {
+          "count": 10015,
+          "checksum": "373776043"
+        },
+        "3": {
+          "count": 10011,
+          "checksum": "233500749"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10015,
+            "checksum": "373776043"
+          },
+          "local": {
+            "count": 10015,
+            "checksum": "373776043"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10011,
+            "checksum": "233500749"
+          },
+          "local": {
+            "count": 10011,
+            "checksum": "233500749"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:21.491Z",
+    "variant": ""
+  },
+  {
+    "scenario": "benchmark",
+    "description": "20 concurrent clients, 200 operations, 30% writes on 10 hot rows",
+    "isolation": "READ UNCOMMITTED",
+    "startedAt": "2026-12-03T14:58:21.494Z",
+    "steps": [],
+    "pass": true,
+    "metrics": {
+      "seconds": 0.29,
+      "committed": 200,
+      "reads": 137,
+      "writes": 63,
+      "errors": 0,
+      "throughputTps": 694.4,
+      "avgLatencyMs": 27,
+      "p95LatencyMs": 79,
+      "deadlockRetries": 0
+    },
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20026,
+          "checksum": "1012941575"
+        },
+        "2": {
+          "count": 10015,
+          "checksum": "294756610"
+        },
+        "3": {
+          "count": 10011,
+          "checksum": "770826757"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10015,
+            "checksum": "294756610"
+          },
+          "local": {
+            "count": 10015,
+            "checksum": "294756610"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10011,
+            "checksum": "770826757"
+          },
+          "local": {
+            "count": 10011,
+            "checksum": "770826757"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:21.838Z"
+  },
+  {
+    "scenario": "concurrency-case1",
+    "description": "Concurrent transactions at Nodes 1, 2 and 3 read the same data item",
+    "isolation": "READ COMMITTED",
+    "startedAt": "2026-12-03T14:58:21.849Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Three concurrent reads of the same row",
+        "data": [
+          {
+            "origin": 1,
+            "servedBy": 1,
+            "ms": 302,
+            "row": {
+              "key": 2,
+              "delay": 23,
+              "cancelled": 0,
+              "version": 116
+            },
+            "secondRead": {
+              "key": 2,
+              "delay": 23,
+              "cancelled": 0,
+              "version": 116
+            }
+          },
+          {
+            "origin": 2,
+            "servedBy": 2,
+            "ms": 302,
+            "row": {
+              "key": 2,
+              "delay": 23,
+              "cancelled": 0,
+              "version": 116
+            },
+            "secondRead": {
+              "key": 2,
+              "delay": 23,
+              "cancelled": 0,
+              "version": 116
+            }
+          },
+          {
+            "origin": 3,
+            "servedBy": 1,
+            "ms": 302,
+            "row": {
+              "key": 2,
+              "delay": 23,
+              "cancelled": 0,
+              "version": 116
+            },
+            "secondRead": {
+              "key": 2,
+              "delay": 23,
+              "cancelled": 0,
+              "version": 116
+            }
+          }
+        ]
+      },
+      {
+        "step": 2,
+        "title": "All readers saw the same value",
+        "data": {
+          "distinctValues": 1
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20026,
+          "checksum": "1012941575"
+        },
+        "2": {
+          "count": 10015,
+          "checksum": "294756610"
+        },
+        "3": {
+          "count": 10011,
+          "checksum": "770826757"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10015,
+            "checksum": "294756610"
+          },
+          "local": {
+            "count": 10015,
+            "checksum": "294756610"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10011,
+            "checksum": "770826757"
+          },
+          "local": {
+            "count": 10011,
+            "checksum": "770826757"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:22.212Z",
+    "variant": ""
+  },
+  {
+    "scenario": "concurrency-case2",
+    "description": "One transaction writes a row while transactions at other nodes read it",
+    "isolation": "READ COMMITTED",
+    "startedAt": "2026-12-03T14:58:22.214Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Value before",
+        "data": {
+          "key": 2,
+          "delay": 23,
+          "cancelled": 0,
+          "version": 116
+        }
+      },
+      {
+        "step": 2,
+        "title": "Writer (Node 2, holds its locks 1.5 s before commit)",
+        "data": {
+          "version": 117,
+          "appliedOn": [
+            1,
+            2
+          ],
+          "newDelay": 30
+        }
+      },
+      {
+        "step": 3,
+        "title": "Readers",
+        "data": [
+          {
+            "reader": "1: origin 1",
+            "servedBy": 1,
+            "waitedMs": 3,
+            "firstRead": {
+              "key": 2,
+              "delay": 23,
+              "cancelled": 0,
+              "version": 116
+            },
+            "secondRead": null,
+            "dirtyRead": false,
+            "nonRepeatableRead": false
+          },
+          {
+            "reader": "2: origin 2",
+            "servedBy": 2,
+            "waitedMs": 4,
+            "firstRead": {
+              "key": 2,
+              "delay": 23,
+              "cancelled": 0,
+              "version": 116
+            },
+            "secondRead": null,
+            "dirtyRead": false,
+            "nonRepeatableRead": false
+          },
+          {
+            "reader": "3: origin 3",
+            "servedBy": 1,
+            "waitedMs": 4,
+            "firstRead": {
+              "key": 2,
+              "delay": 23,
+              "cancelled": 0,
+              "version": 116
+            },
+            "secondRead": null,
+            "dirtyRead": false,
+            "nonRepeatableRead": false
+          },
+          {
+            "reader": "4: origin 1 (reads twice)",
+            "servedBy": 1,
+            "waitedMs": 2006,
+            "firstRead": {
+              "key": 2,
+              "delay": 23,
+              "cancelled": 0,
+              "version": 116
+            },
+            "secondRead": {
+              "key": 2,
+              "delay": 30,
+              "cancelled": 0,
+              "version": 117
+            },
+            "dirtyRead": false,
+            "nonRepeatableRead": true
+          }
+        ]
+      }
+    ],
+    "pass": true,
+    "anomalies": {
+      "dirtyReads": 0,
+      "nonRepeatableReads": 1
+    },
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20026,
+          "checksum": "3055905170"
+        },
+        "2": {
+          "count": 10015,
+          "checksum": "2614397847"
+        },
+        "3": {
+          "count": 10011,
+          "checksum": "770826757"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10015,
+            "checksum": "2614397847"
+          },
+          "local": {
+            "count": 10015,
+            "checksum": "2614397847"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10011,
+            "checksum": "770826757"
+          },
+          "local": {
+            "count": 10011,
+            "checksum": "770826757"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:24.579Z",
+    "variant": ""
+  },
+  {
+    "scenario": "concurrency-case3",
+    "description": "Transactions at Nodes 1, 2 and 3 write the same data item concurrently",
+    "isolation": "READ COMMITTED",
+    "startedAt": "2026-12-03T14:58:24.582Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Value before",
+        "data": {
+          "key": 1,
+          "delay": 50,
+          "cancelled": null,
+          "version": 120
+        }
+      },
+      {
+        "step": 2,
+        "title": "Three concurrent writers (serialized by the row locks)",
+        "data": [
+          {
+            "origin": 1,
+            "ok": true,
+            "version": 122,
+            "appliedOn": [
+              1,
+              3
+            ],
+            "ms": 1219
+          },
+          {
+            "origin": 2,
+            "ok": true,
+            "version": 121,
+            "appliedOn": [
+              1,
+              3
+            ],
+            "ms": 612
+          },
+          {
+            "origin": 3,
+            "ok": true,
+            "version": 123,
+            "appliedOn": [
+              1,
+              3
+            ],
+            "ms": 1825
+          }
+        ]
+      },
+      {
+        "step": 3,
+        "title": "Value after (central / owner)",
+        "data": {
+          "central": {
+            "key": 1,
+            "delay": 120,
+            "cancelled": null,
+            "version": 123
+          },
+          "owner": {
+            "key": 1,
+            "delay": 120,
+            "cancelled": null,
+            "version": 123
+          }
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20026,
+          "checksum": "2952033353"
+        },
+        "2": {
+          "count": 10015,
+          "checksum": "2614397847"
+        },
+        "3": {
+          "count": 10011,
+          "checksum": "874577886"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10015,
+            "checksum": "2614397847"
+          },
+          "local": {
+            "count": 10015,
+            "checksum": "2614397847"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10011,
+            "checksum": "874577886"
+          },
+          "local": {
+            "count": 10011,
+            "checksum": "874577886"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:26.473Z",
+    "variant": ""
+  },
+  {
+    "scenario": "failure-case1",
+    "description": "Replication from Node 2 to the central node fails (central is down)",
+    "isolation": "READ COMMITTED",
+    "startedAt": "2026-12-03T14:58:26.476Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 1 crashed",
+        "data": {
+          "downNodes": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Write issued at Node 2 while Node 1 is down",
+        "data": {
+          "version": 118,
+          "appliedOn": [
+            2
+          ],
+          "queuedFor": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 3,
+        "title": "Replication log (outbox)",
+        "data": {
+          "total": 1,
+          "byTarget": {
+            "node1": 1
+          }
+        }
+      },
+      {
+        "step": 4,
+        "title": "User still reads the new value (shielded from the failure)",
+        "data": {
+          "servedBy": 2,
+          "row": {
+            "key": 2,
+            "delay": 41,
+            "cancelled": 0,
+            "version": 118
+          }
+        }
+      },
+      {
+        "step": 5,
+        "title": "Expected divergence: Node 1 is stale until it recovers",
+        "data": {
+          "consistent": false
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": false,
+      "simulatedDown": [
+        1
+      ],
+      "nodes": {
+        "1": {
+          "count": 20026,
+          "checksum": "2952033353"
+        },
+        "2": {
+          "count": 10015,
+          "checksum": "2816054443"
+        },
+        "3": {
+          "count": 10011,
+          "checksum": "874577886"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10015,
+            "checksum": "2614397847"
+          },
+          "local": {
+            "count": 10015,
+            "checksum": "2816054443"
+          },
+          "match": false
+        },
+        "node3": {
+          "central": {
+            "count": 10011,
+            "checksum": "874577886"
+          },
+          "local": {
+            "count": 10011,
+            "checksum": "874577886"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:26.558Z",
+    "leftDown": [
+      1
+    ],
+    "variant": "from=2"
+  },
+  {
+    "scenario": "failure-case1",
+    "description": "Replication from Node 3 to the central node fails (central is down)",
+    "isolation": "READ COMMITTED",
+    "startedAt": "2026-12-03T14:58:26.561Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 1 crashed",
+        "data": {
+          "downNodes": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Write issued at Node 3 while Node 1 is down",
+        "data": {
+          "version": 124,
+          "appliedOn": [
+            3
+          ],
+          "queuedFor": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 3,
+        "title": "Replication log (outbox)",
+        "data": {
+          "total": 1,
+          "byTarget": {
+            "node1": 1
+          }
+        }
+      },
+      {
+        "step": 4,
+        "title": "User still reads the new value (shielded from the failure)",
+        "data": {
+          "servedBy": 3,
+          "row": {
+            "key": 1,
+            "delay": 131,
+            "cancelled": null,
+            "version": 124
+          }
+        }
+      },
+      {
+        "step": 5,
+        "title": "Expected divergence: Node 1 is stale until it recovers",
+        "data": {
+          "consistent": false
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": false,
+      "simulatedDown": [
+        1
+      ],
+      "nodes": {
+        "1": {
+          "count": 20026,
+          "checksum": "2482596725"
+        },
+        "2": {
+          "count": 10015,
+          "checksum": "2816054443"
+        },
+        "3": {
+          "count": 10011,
+          "checksum": "3231277399"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10015,
+            "checksum": "2816054443"
+          },
+          "local": {
+            "count": 10015,
+            "checksum": "2816054443"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10011,
+            "checksum": "874577886"
+          },
+          "local": {
+            "count": 10011,
+            "checksum": "3231277399"
+          },
+          "match": false
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:26.634Z",
+    "leftDown": [
+      1
+    ],
+    "variant": "from=3"
+  },
+  {
+    "scenario": "failure-case2",
+    "description": "Central node recovers and replays the writes it missed (made at Nodes 2 and 3)",
+    "isolation": "READ COMMITTED",
+    "startedAt": "2026-12-03T14:58:26.637Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 1 crashed",
+        "data": {
+          "downNodes": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Concurrent writes while the node is down",
+        "data": [
+          {
+            "op": "UPDATE",
+            "key": 2,
+            "version": 119,
+            "appliedOn": [
+              2
+            ],
+            "queuedFor": [
+              1
+            ]
+          },
+          {
+            "op": "UPDATE",
+            "key": 4,
+            "version": 102,
+            "appliedOn": [
+              2
+            ],
+            "queuedFor": [
+              1
+            ]
+          },
+          {
+            "op": "INSERT",
+            "key": 1796309906647520,
+            "version": 1,
+            "appliedOn": [
+              2
+            ],
+            "queuedFor": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "step": 3,
+        "title": "State before recovery",
+        "data": {
+          "pending": {
+            "total": 3,
+            "byTarget": {
+              "node1": 3
+            }
+          },
+          "consistent": false
+        }
+      },
+      {
+        "step": 4,
+        "title": "Node 1 comes back online",
+        "data": {
+          "downNodes": []
+        }
+      },
+      {
+        "step": 5,
+        "title": "Replay of the replication log",
+        "data": {
+          "applied": 3,
+          "failed": 0,
+          "rounds": 2
+        }
+      },
+      {
+        "step": 6,
+        "title": "Pending entries after recovery",
+        "data": {
+          "total": 0,
+          "byTarget": {}
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20027,
+          "checksum": "951390399"
+        },
+        "2": {
+          "count": 10016,
+          "checksum": "4163662312"
+        },
+        "3": {
+          "count": 10011,
+          "checksum": "3231277399"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10016,
+            "checksum": "4163662312"
+          },
+          "local": {
+            "count": 10016,
+            "checksum": "4163662312"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10011,
+            "checksum": "3231277399"
+          },
+          "local": {
+            "count": 10011,
+            "checksum": "3231277399"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:26.778Z",
+    "variant": "from=2"
+  },
+  {
+    "scenario": "failure-case2",
+    "description": "Central node recovers and replays the writes it missed (made at Nodes 3 and 2)",
+    "isolation": "READ COMMITTED",
+    "startedAt": "2026-12-03T14:58:26.781Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 1 crashed",
+        "data": {
+          "downNodes": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Concurrent writes while the node is down",
+        "data": [
+          {
+            "op": "UPDATE",
+            "key": 1,
+            "version": 125,
+            "appliedOn": [
+              3
+            ],
+            "queuedFor": [
+              1
+            ]
+          },
+          {
+            "op": "UPDATE",
+            "key": 3,
+            "version": 73,
+            "appliedOn": [
+              3
+            ],
+            "queuedFor": [
+              1
+            ]
+          },
+          {
+            "op": "INSERT",
+            "key": 1796309906785163,
+            "version": 1,
+            "appliedOn": [
+              3
+            ],
+            "queuedFor": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "step": 3,
+        "title": "State before recovery",
+        "data": {
+          "pending": {
+            "total": 3,
+            "byTarget": {
+              "node1": 3
+            }
+          },
+          "consistent": false
+        }
+      },
+      {
+        "step": 4,
+        "title": "Node 1 comes back online",
+        "data": {
+          "downNodes": []
+        }
+      },
+      {
+        "step": 5,
+        "title": "Replay of the replication log",
+        "data": {
+          "applied": 3,
+          "failed": 0,
+          "rounds": 2
+        }
+      },
+      {
+        "step": 6,
+        "title": "Pending entries after recovery",
+        "data": {
+          "total": 0,
+          "byTarget": {}
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20028,
+          "checksum": "3737173441"
+        },
+        "2": {
+          "count": 10016,
+          "checksum": "4163662312"
+        },
+        "3": {
+          "count": 10012,
+          "checksum": "653052969"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10016,
+            "checksum": "4163662312"
+          },
+          "local": {
+            "count": 10016,
+            "checksum": "4163662312"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10012,
+            "checksum": "653052969"
+          },
+          "local": {
+            "count": 10012,
+            "checksum": "653052969"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:26.907Z",
+    "variant": "from=3"
+  },
+  {
+    "scenario": "failure-case3",
+    "description": "Replication from the central node to Node 2 fails (Node 2 is down)",
+    "isolation": "READ COMMITTED",
+    "startedAt": "2026-12-03T14:58:26.910Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 2 crashed",
+        "data": {
+          "downNodes": [
+            2
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Write issued at Node 1 while Node 2 is down",
+        "data": {
+          "version": 120,
+          "appliedOn": [
+            1
+          ],
+          "queuedFor": [
+            2
+          ]
+        }
+      },
+      {
+        "step": 3,
+        "title": "Replication log (outbox)",
+        "data": {
+          "total": 1,
+          "byTarget": {
+            "node2": 1
+          }
+        }
+      },
+      {
+        "step": 4,
+        "title": "User still reads the new value (shielded from the failure)",
+        "data": {
+          "servedBy": 1,
+          "row": {
+            "key": 2,
+            "delay": 32,
+            "cancelled": 0,
+            "version": 120
+          }
+        }
+      },
+      {
+        "step": 5,
+        "title": "Expected divergence: Node 2 is stale until it recovers",
+        "data": {
+          "consistent": false
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": false,
+      "simulatedDown": [
+        2
+      ],
+      "nodes": {
+        "1": {
+          "count": 20028,
+          "checksum": "1903381669"
+        },
+        "2": {
+          "count": 10016,
+          "checksum": "4163662312"
+        },
+        "3": {
+          "count": 10012,
+          "checksum": "653052969"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10016,
+            "checksum": "1470070924"
+          },
+          "local": {
+            "count": 10016,
+            "checksum": "4163662312"
+          },
+          "match": false
+        },
+        "node3": {
+          "central": {
+            "count": 10012,
+            "checksum": "653052969"
+          },
+          "local": {
+            "count": 10012,
+            "checksum": "653052969"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:26.970Z",
+    "leftDown": [
+      2
+    ],
+    "variant": "node=2"
+  },
+  {
+    "scenario": "failure-case3",
+    "description": "Replication from the central node to Node 3 fails (Node 3 is down)",
+    "isolation": "READ COMMITTED",
+    "startedAt": "2026-12-03T14:58:26.972Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 3 crashed",
+        "data": {
+          "downNodes": [
+            3
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Write issued at Node 1 while Node 3 is down",
+        "data": {
+          "version": 126,
+          "appliedOn": [
+            1
+          ],
+          "queuedFor": [
+            3
+          ]
+        }
+      },
+      {
+        "step": 3,
+        "title": "Replication log (outbox)",
+        "data": {
+          "total": 1,
+          "byTarget": {
+            "node3": 1
+          }
+        }
+      },
+      {
+        "step": 4,
+        "title": "User still reads the new value (shielded from the failure)",
+        "data": {
+          "servedBy": 1,
+          "row": {
+            "key": 1,
+            "delay": 32,
+            "cancelled": null,
+            "version": 126
+          }
+        }
+      },
+      {
+        "step": 5,
+        "title": "Expected divergence: Node 3 is stale until it recovers",
+        "data": {
+          "consistent": false
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": false,
+      "simulatedDown": [
+        3
+      ],
+      "nodes": {
+        "1": {
+          "count": 20028,
+          "checksum": "355993372"
+        },
+        "2": {
+          "count": 10016,
+          "checksum": "1470070924"
+        },
+        "3": {
+          "count": 10012,
+          "checksum": "653052969"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10016,
+            "checksum": "1470070924"
+          },
+          "local": {
+            "count": 10016,
+            "checksum": "1470070924"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10012,
+            "checksum": "1118275472"
+          },
+          "local": {
+            "count": 10012,
+            "checksum": "653052969"
+          },
+          "match": false
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:27.039Z",
+    "leftDown": [
+      3
+    ],
+    "variant": "node=3"
+  },
+  {
+    "scenario": "failure-case4",
+    "description": "Node 2 recovers and replays the writes it missed from the central node",
+    "isolation": "READ COMMITTED",
+    "startedAt": "2026-12-03T14:58:27.042Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 2 crashed",
+        "data": {
+          "downNodes": [
+            2
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Concurrent writes while the node is down",
+        "data": [
+          {
+            "op": "UPDATE",
+            "key": 2,
+            "version": 121,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              2
+            ]
+          },
+          {
+            "op": "UPDATE",
+            "key": 4,
+            "version": 103,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              2
+            ]
+          },
+          {
+            "op": "INSERT",
+            "key": 1796309907052200,
+            "version": 1,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "step": 3,
+        "title": "State before recovery",
+        "data": {
+          "pending": {
+            "total": 3,
+            "byTarget": {
+              "node2": 3
+            }
+          },
+          "consistent": false
+        }
+      },
+      {
+        "step": 4,
+        "title": "Node 2 comes back online",
+        "data": {
+          "downNodes": []
+        }
+      },
+      {
+        "step": 5,
+        "title": "Replay of the replication log",
+        "data": {
+          "applied": 3,
+          "failed": 0,
+          "rounds": 2
+        }
+      },
+      {
+        "step": 6,
+        "title": "Pending entries after recovery",
+        "data": {
+          "total": 0,
+          "byTarget": {}
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20029,
+          "checksum": "4244292653"
+        },
+        "2": {
+          "count": 10017,
+          "checksum": "3193783229"
+        },
+        "3": {
+          "count": 10012,
+          "checksum": "1118275472"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10017,
+            "checksum": "3193783229"
+          },
+          "local": {
+            "count": 10017,
+            "checksum": "3193783229"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10012,
+            "checksum": "1118275472"
+          },
+          "local": {
+            "count": 10012,
+            "checksum": "1118275472"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:27.176Z",
+    "variant": "node=2"
+  },
+  {
+    "scenario": "failure-case4",
+    "description": "Node 3 recovers and replays the writes it missed from the central node",
+    "isolation": "READ COMMITTED",
+    "startedAt": "2026-12-03T14:58:27.179Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 3 crashed",
+        "data": {
+          "downNodes": [
+            3
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Concurrent writes while the node is down",
+        "data": [
+          {
+            "op": "UPDATE",
+            "key": 1,
+            "version": 127,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              3
+            ]
+          },
+          {
+            "op": "UPDATE",
+            "key": 3,
+            "version": 74,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              3
+            ]
+          },
+          {
+            "op": "INSERT",
+            "key": 1796309907182099,
+            "version": 1,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "step": 3,
+        "title": "State before recovery",
+        "data": {
+          "pending": {
+            "total": 3,
+            "byTarget": {
+              "node3": 3
+            }
+          },
+          "consistent": false
+        }
+      },
+      {
+        "step": 4,
+        "title": "Node 3 comes back online",
+        "data": {
+          "downNodes": []
+        }
+      },
+      {
+        "step": 5,
+        "title": "Replay of the replication log",
+        "data": {
+          "applied": 3,
+          "failed": 0,
+          "rounds": 2
+        }
+      },
+      {
+        "step": 6,
+        "title": "Pending entries after recovery",
+        "data": {
+          "total": 0,
+          "byTarget": {}
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20030,
+          "checksum": "2037148289"
+        },
+        "2": {
+          "count": 10017,
+          "checksum": "3193783229"
+        },
+        "3": {
+          "count": 10013,
+          "checksum": "3341887804"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10017,
+            "checksum": "3193783229"
+          },
+          "local": {
+            "count": 10017,
+            "checksum": "3193783229"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10013,
+            "checksum": "3341887804"
+          },
+          "local": {
+            "count": 10013,
+            "checksum": "3341887804"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:27.303Z",
+    "variant": "node=3"
+  },
+  {
+    "scenario": "global-crash",
+    "description": "All nodes crash while concurrent transactions are running; system recovers consistently",
+    "isolation": "READ COMMITTED",
+    "startedAt": "2026-12-03T14:58:27.305Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Global crash while 6 transactions are in flight",
+        "data": {
+          "downNodes": [
+            1,
+            2,
+            3
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "In-flight transactions",
+        "data": {
+          "aborted": 6,
+          "committed": 0,
+          "errors": [
+            "Node 1 is down (simulated crash)"
+          ]
+        }
+      },
+      {
+        "step": 3,
+        "title": "New write while everything is down is rejected cleanly",
+        "data": {
+          "error": "No replica of row 2 is reachable (nodes 1, 2 are down)"
+        }
+      },
+      {
+        "step": 4,
+        "title": "Aborted transactions left no partial writes",
+        "data": {
+          "consistent": true,
+          "versionsUnchanged": true
+        }
+      },
+      {
+        "step": 5,
+        "title": "All nodes recovered; outbox replayed",
+        "data": {
+          "applied": 0,
+          "failed": 0,
+          "rounds": 1
+        }
+      },
+      {
+        "step": 6,
+        "title": "Same transactions retried after recovery",
+        "data": {
+          "succeeded": 6,
+          "of": 6
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20030,
+          "checksum": "3601817280"
+        },
+        "2": {
+          "count": 10017,
+          "checksum": "3895744078"
+        },
+        "3": {
+          "count": 10013,
+          "checksum": "1050347662"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10017,
+            "checksum": "3895744078"
+          },
+          "local": {
+            "count": 10017,
+            "checksum": "3895744078"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10013,
+            "checksum": "1050347662"
+          },
+          "local": {
+            "count": 10013,
+            "checksum": "1050347662"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:28.261Z",
+    "variant": ""
+  },
+  {
+    "scenario": "benchmark",
+    "description": "20 concurrent clients, 200 operations, 30% writes on 10 hot rows",
+    "isolation": "READ COMMITTED",
+    "startedAt": "2026-12-03T14:58:28.263Z",
+    "steps": [],
+    "pass": true,
+    "metrics": {
+      "seconds": 0.25,
+      "committed": 200,
+      "reads": 145,
+      "writes": 55,
+      "errors": 0,
+      "throughputTps": 787.4,
+      "avgLatencyMs": 24,
+      "p95LatencyMs": 76,
+      "deadlockRetries": 0
+    },
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20030,
+          "checksum": "854721503"
+        },
+        "2": {
+          "count": 10017,
+          "checksum": "2008504738"
+        },
+        "3": {
+          "count": 10013,
+          "checksum": "1162173053"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10017,
+            "checksum": "2008504738"
+          },
+          "local": {
+            "count": 10017,
+            "checksum": "2008504738"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10013,
+            "checksum": "1162173053"
+          },
+          "local": {
+            "count": 10013,
+            "checksum": "1162173053"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:28.575Z"
+  },
+  {
+    "scenario": "concurrency-case1",
+    "description": "Concurrent transactions at Nodes 1, 2 and 3 read the same data item",
+    "isolation": "REPEATABLE READ",
+    "startedAt": "2026-12-03T14:58:28.585Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Three concurrent reads of the same row",
+        "data": [
+          {
+            "origin": 1,
+            "servedBy": 1,
+            "ms": 302,
+            "row": {
+              "key": 2,
+              "delay": 32,
+              "cancelled": 0,
+              "version": 127
+            },
+            "secondRead": {
+              "key": 2,
+              "delay": 32,
+              "cancelled": 0,
+              "version": 127
+            }
+          },
+          {
+            "origin": 2,
+            "servedBy": 2,
+            "ms": 303,
+            "row": {
+              "key": 2,
+              "delay": 32,
+              "cancelled": 0,
+              "version": 127
+            },
+            "secondRead": {
+              "key": 2,
+              "delay": 32,
+              "cancelled": 0,
+              "version": 127
+            }
+          },
+          {
+            "origin": 3,
+            "servedBy": 1,
+            "ms": 303,
+            "row": {
+              "key": 2,
+              "delay": 32,
+              "cancelled": 0,
+              "version": 127
+            },
+            "secondRead": {
+              "key": 2,
+              "delay": 32,
+              "cancelled": 0,
+              "version": 127
+            }
+          }
+        ]
+      },
+      {
+        "step": 2,
+        "title": "All readers saw the same value",
+        "data": {
+          "distinctValues": 1
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20030,
+          "checksum": "854721503"
+        },
+        "2": {
+          "count": 10017,
+          "checksum": "2008504738"
+        },
+        "3": {
+          "count": 10013,
+          "checksum": "1162173053"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10017,
+            "checksum": "2008504738"
+          },
+          "local": {
+            "count": 10017,
+            "checksum": "2008504738"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10013,
+            "checksum": "1162173053"
+          },
+          "local": {
+            "count": 10013,
+            "checksum": "1162173053"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:28.947Z",
+    "variant": ""
+  },
+  {
+    "scenario": "concurrency-case2",
+    "description": "One transaction writes a row while transactions at other nodes read it",
+    "isolation": "REPEATABLE READ",
+    "startedAt": "2026-12-03T14:58:28.950Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Value before",
+        "data": {
+          "key": 2,
+          "delay": 32,
+          "cancelled": 0,
+          "version": 127
+        }
+      },
+      {
+        "step": 2,
+        "title": "Writer (Node 2, holds its locks 1.5 s before commit)",
+        "data": {
+          "version": 128,
+          "appliedOn": [
+            1,
+            2
+          ],
+          "newDelay": 39
+        }
+      },
+      {
+        "step": 3,
+        "title": "Readers",
+        "data": [
+          {
+            "reader": "1: origin 1",
+            "servedBy": 1,
+            "waitedMs": 2,
+            "firstRead": {
+              "key": 2,
+              "delay": 32,
+              "cancelled": 0,
+              "version": 127
+            },
+            "secondRead": null,
+            "dirtyRead": false,
+            "nonRepeatableRead": false
+          },
+          {
+            "reader": "2: origin 2",
+            "servedBy": 2,
+            "waitedMs": 2,
+            "firstRead": {
+              "key": 2,
+              "delay": 32,
+              "cancelled": 0,
+              "version": 127
+            },
+            "secondRead": null,
+            "dirtyRead": false,
+            "nonRepeatableRead": false
+          },
+          {
+            "reader": "3: origin 3",
+            "servedBy": 1,
+            "waitedMs": 2,
+            "firstRead": {
+              "key": 2,
+              "delay": 32,
+              "cancelled": 0,
+              "version": 127
+            },
+            "secondRead": null,
+            "dirtyRead": false,
+            "nonRepeatableRead": false
+          },
+          {
+            "reader": "4: origin 1 (reads twice)",
+            "servedBy": 1,
+            "waitedMs": 2003,
+            "firstRead": {
+              "key": 2,
+              "delay": 32,
+              "cancelled": 0,
+              "version": 127
+            },
+            "secondRead": {
+              "key": 2,
+              "delay": 32,
+              "cancelled": 0,
+              "version": 127
+            },
+            "dirtyRead": false,
+            "nonRepeatableRead": false
+          }
+        ]
+      }
+    ],
+    "pass": true,
+    "anomalies": {
+      "dirtyReads": 0,
+      "nonRepeatableReads": 0
+    },
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20030,
+          "checksum": "2689223348"
+        },
+        "2": {
+          "count": 10017,
+          "checksum": "3842969801"
+        },
+        "3": {
+          "count": 10013,
+          "checksum": "1162173053"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10017,
+            "checksum": "3842969801"
+          },
+          "local": {
+            "count": 10017,
+            "checksum": "3842969801"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10013,
+            "checksum": "1162173053"
+          },
+          "local": {
+            "count": 10013,
+            "checksum": "1162173053"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:31.316Z",
+    "variant": ""
+  },
+  {
+    "scenario": "concurrency-case3",
+    "description": "Transactions at Nodes 1, 2 and 3 write the same data item concurrently",
+    "isolation": "REPEATABLE READ",
+    "startedAt": "2026-12-03T14:58:31.319Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Value before",
+        "data": {
+          "key": 1,
+          "delay": 19,
+          "cancelled": null,
+          "version": 130
+        }
+      },
+      {
+        "step": 2,
+        "title": "Three concurrent writers (serialized by the row locks)",
+        "data": [
+          {
+            "origin": 1,
+            "ok": true,
+            "version": 131,
+            "appliedOn": [
+              1,
+              3
+            ],
+            "ms": 609
+          },
+          {
+            "origin": 2,
+            "ok": true,
+            "version": 132,
+            "appliedOn": [
+              1,
+              3
+            ],
+            "ms": 1215
+          },
+          {
+            "origin": 3,
+            "ok": true,
+            "version": 133,
+            "appliedOn": [
+              1,
+              3
+            ],
+            "ms": 1821
+          }
+        ]
+      },
+      {
+        "step": 3,
+        "title": "Value after (central / owner)",
+        "data": {
+          "central": {
+            "key": 1,
+            "delay": 120,
+            "cancelled": null,
+            "version": 133
+          },
+          "owner": {
+            "key": 1,
+            "delay": 120,
+            "cancelled": null,
+            "version": 133
+          }
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20030,
+          "checksum": "2823363654"
+        },
+        "2": {
+          "count": 10017,
+          "checksum": "3842969801"
+        },
+        "3": {
+          "count": 10013,
+          "checksum": "1296436367"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10017,
+            "checksum": "3842969801"
+          },
+          "local": {
+            "count": 10017,
+            "checksum": "3842969801"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10013,
+            "checksum": "1296436367"
+          },
+          "local": {
+            "count": 10013,
+            "checksum": "1296436367"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:33.203Z",
+    "variant": ""
+  },
+  {
+    "scenario": "failure-case1",
+    "description": "Replication from Node 2 to the central node fails (central is down)",
+    "isolation": "REPEATABLE READ",
+    "startedAt": "2026-12-03T14:58:33.205Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 1 crashed",
+        "data": {
+          "downNodes": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Write issued at Node 2 while Node 1 is down",
+        "data": {
+          "version": 129,
+          "appliedOn": [
+            2
+          ],
+          "queuedFor": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 3,
+        "title": "Replication log (outbox)",
+        "data": {
+          "total": 1,
+          "byTarget": {
+            "node1": 1
+          }
+        }
+      },
+      {
+        "step": 4,
+        "title": "User still reads the new value (shielded from the failure)",
+        "data": {
+          "servedBy": 2,
+          "row": {
+            "key": 2,
+            "delay": 50,
+            "cancelled": 0,
+            "version": 129
+          }
+        }
+      },
+      {
+        "step": 5,
+        "title": "Expected divergence: Node 1 is stale until it recovers",
+        "data": {
+          "consistent": false
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": false,
+      "simulatedDown": [
+        1
+      ],
+      "nodes": {
+        "1": {
+          "count": 20030,
+          "checksum": "2823363654"
+        },
+        "2": {
+          "count": 10017,
+          "checksum": "3254742027"
+        },
+        "3": {
+          "count": 10013,
+          "checksum": "1296436367"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10017,
+            "checksum": "3842969801"
+          },
+          "local": {
+            "count": 10017,
+            "checksum": "3254742027"
+          },
+          "match": false
+        },
+        "node3": {
+          "central": {
+            "count": 10013,
+            "checksum": "1296436367"
+          },
+          "local": {
+            "count": 10013,
+            "checksum": "1296436367"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:33.291Z",
+    "leftDown": [
+      1
+    ],
+    "variant": "from=2"
+  },
+  {
+    "scenario": "failure-case1",
+    "description": "Replication from Node 3 to the central node fails (central is down)",
+    "isolation": "REPEATABLE READ",
+    "startedAt": "2026-12-03T14:58:33.294Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 1 crashed",
+        "data": {
+          "downNodes": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Write issued at Node 3 while Node 1 is down",
+        "data": {
+          "version": 134,
+          "appliedOn": [
+            3
+          ],
+          "queuedFor": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 3,
+        "title": "Replication log (outbox)",
+        "data": {
+          "total": 1,
+          "byTarget": {
+            "node1": 1
+          }
+        }
+      },
+      {
+        "step": 4,
+        "title": "User still reads the new value (shielded from the failure)",
+        "data": {
+          "servedBy": 3,
+          "row": {
+            "key": 1,
+            "delay": 131,
+            "cancelled": null,
+            "version": 134
+          }
+        }
+      },
+      {
+        "step": 5,
+        "title": "Expected divergence: Node 1 is stale until it recovers",
+        "data": {
+          "consistent": false
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": false,
+      "simulatedDown": [
+        1
+      ],
+      "nodes": {
+        "1": {
+          "count": 20030,
+          "checksum": "2360959108"
+        },
+        "2": {
+          "count": 10017,
+          "checksum": "3254742027"
+        },
+        "3": {
+          "count": 10013,
+          "checksum": "3120534022"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10017,
+            "checksum": "3254742027"
+          },
+          "local": {
+            "count": 10017,
+            "checksum": "3254742027"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10013,
+            "checksum": "1296436367"
+          },
+          "local": {
+            "count": 10013,
+            "checksum": "3120534022"
+          },
+          "match": false
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:33.364Z",
+    "leftDown": [
+      1
+    ],
+    "variant": "from=3"
+  },
+  {
+    "scenario": "failure-case2",
+    "description": "Central node recovers and replays the writes it missed (made at Nodes 2 and 3)",
+    "isolation": "REPEATABLE READ",
+    "startedAt": "2026-12-03T14:58:33.366Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 1 crashed",
+        "data": {
+          "downNodes": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Concurrent writes while the node is down",
+        "data": [
+          {
+            "op": "UPDATE",
+            "key": 2,
+            "version": 130,
+            "appliedOn": [
+              2
+            ],
+            "queuedFor": [
+              1
+            ]
+          },
+          {
+            "op": "UPDATE",
+            "key": 4,
+            "version": 110,
+            "appliedOn": [
+              2
+            ],
+            "queuedFor": [
+              1
+            ]
+          },
+          {
+            "op": "INSERT",
+            "key": 1796309913375694,
+            "version": 1,
+            "appliedOn": [
+              2
+            ],
+            "queuedFor": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "step": 3,
+        "title": "State before recovery",
+        "data": {
+          "pending": {
+            "total": 3,
+            "byTarget": {
+              "node1": 3
+            }
+          },
+          "consistent": false
+        }
+      },
+      {
+        "step": 4,
+        "title": "Node 1 comes back online",
+        "data": {
+          "downNodes": []
+        }
+      },
+      {
+        "step": 5,
+        "title": "Replay of the replication log",
+        "data": {
+          "applied": 3,
+          "failed": 0,
+          "rounds": 2
+        }
+      },
+      {
+        "step": 6,
+        "title": "Pending entries after recovery",
+        "data": {
+          "total": 0,
+          "byTarget": {}
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20031,
+          "checksum": "2800483492"
+        },
+        "2": {
+          "count": 10018,
+          "checksum": "521432738"
+        },
+        "3": {
+          "count": 10013,
+          "checksum": "3120534022"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10018,
+            "checksum": "521432738"
+          },
+          "local": {
+            "count": 10018,
+            "checksum": "521432738"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10013,
+            "checksum": "3120534022"
+          },
+          "local": {
+            "count": 10013,
+            "checksum": "3120534022"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:33.507Z",
+    "variant": "from=2"
+  },
+  {
+    "scenario": "failure-case2",
+    "description": "Central node recovers and replays the writes it missed (made at Nodes 3 and 2)",
+    "isolation": "REPEATABLE READ",
+    "startedAt": "2026-12-03T14:58:33.510Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 1 crashed",
+        "data": {
+          "downNodes": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Concurrent writes while the node is down",
+        "data": [
+          {
+            "op": "UPDATE",
+            "key": 1,
+            "version": 135,
+            "appliedOn": [
+              3
+            ],
+            "queuedFor": [
+              1
+            ]
+          },
+          {
+            "op": "UPDATE",
+            "key": 3,
+            "version": 81,
+            "appliedOn": [
+              3
+            ],
+            "queuedFor": [
+              1
+            ]
+          },
+          {
+            "op": "INSERT",
+            "key": 1796309913513279,
+            "version": 1,
+            "appliedOn": [
+              3
+            ],
+            "queuedFor": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "step": 3,
+        "title": "State before recovery",
+        "data": {
+          "pending": {
+            "total": 3,
+            "byTarget": {
+              "node1": 3
+            }
+          },
+          "consistent": false
+        }
+      },
+      {
+        "step": 4,
+        "title": "Node 1 comes back online",
+        "data": {
+          "downNodes": []
+        }
+      },
+      {
+        "step": 5,
+        "title": "Replay of the replication log",
+        "data": {
+          "applied": 3,
+          "failed": 0,
+          "rounds": 2
+        }
+      },
+      {
+        "step": 6,
+        "title": "Pending entries after recovery",
+        "data": {
+          "total": 0,
+          "byTarget": {}
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20032,
+          "checksum": "3526927966"
+        },
+        "2": {
+          "count": 10018,
+          "checksum": "521432738"
+        },
+        "3": {
+          "count": 10014,
+          "checksum": "3442264316"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10018,
+            "checksum": "521432738"
+          },
+          "local": {
+            "count": 10018,
+            "checksum": "521432738"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10014,
+            "checksum": "3442264316"
+          },
+          "local": {
+            "count": 10014,
+            "checksum": "3442264316"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:33.636Z",
+    "variant": "from=3"
+  },
+  {
+    "scenario": "failure-case3",
+    "description": "Replication from the central node to Node 2 fails (Node 2 is down)",
+    "isolation": "REPEATABLE READ",
+    "startedAt": "2026-12-03T14:58:33.639Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 2 crashed",
+        "data": {
+          "downNodes": [
+            2
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Write issued at Node 1 while Node 2 is down",
+        "data": {
+          "version": 131,
+          "appliedOn": [
+            1
+          ],
+          "queuedFor": [
+            2
+          ]
+        }
+      },
+      {
+        "step": 3,
+        "title": "Replication log (outbox)",
+        "data": {
+          "total": 1,
+          "byTarget": {
+            "node2": 1
+          }
+        }
+      },
+      {
+        "step": 4,
+        "title": "User still reads the new value (shielded from the failure)",
+        "data": {
+          "servedBy": 1,
+          "row": {
+            "key": 2,
+            "delay": 32,
+            "cancelled": 0,
+            "version": 131
+          }
+        }
+      },
+      {
+        "step": 5,
+        "title": "Expected divergence: Node 2 is stale until it recovers",
+        "data": {
+          "consistent": false
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": false,
+      "simulatedDown": [
+        2
+      ],
+      "nodes": {
+        "1": {
+          "count": 20032,
+          "checksum": "1484623051"
+        },
+        "2": {
+          "count": 10018,
+          "checksum": "521432738"
+        },
+        "3": {
+          "count": 10014,
+          "checksum": "3442264316"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10018,
+            "checksum": "2505131063"
+          },
+          "local": {
+            "count": 10018,
+            "checksum": "521432738"
+          },
+          "match": false
+        },
+        "node3": {
+          "central": {
+            "count": 10014,
+            "checksum": "3442264316"
+          },
+          "local": {
+            "count": 10014,
+            "checksum": "3442264316"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:33.699Z",
+    "leftDown": [
+      2
+    ],
+    "variant": "node=2"
+  },
+  {
+    "scenario": "failure-case3",
+    "description": "Replication from the central node to Node 3 fails (Node 3 is down)",
+    "isolation": "REPEATABLE READ",
+    "startedAt": "2026-12-03T14:58:33.702Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 3 crashed",
+        "data": {
+          "downNodes": [
+            3
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Write issued at Node 1 while Node 3 is down",
+        "data": {
+          "version": 136,
+          "appliedOn": [
+            1
+          ],
+          "queuedFor": [
+            3
+          ]
+        }
+      },
+      {
+        "step": 3,
+        "title": "Replication log (outbox)",
+        "data": {
+          "total": 1,
+          "byTarget": {
+            "node3": 1
+          }
+        }
+      },
+      {
+        "step": 4,
+        "title": "User still reads the new value (shielded from the failure)",
+        "data": {
+          "servedBy": 1,
+          "row": {
+            "key": 1,
+            "delay": 32,
+            "cancelled": null,
+            "version": 136
+          }
+        }
+      },
+      {
+        "step": 5,
+        "title": "Expected divergence: Node 3 is stale until it recovers",
+        "data": {
+          "consistent": false
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": false,
+      "simulatedDown": [
+        3
+      ],
+      "nodes": {
+        "1": {
+          "count": 20032,
+          "checksum": "1010222962"
+        },
+        "2": {
+          "count": 10018,
+          "checksum": "2505131063"
+        },
+        "3": {
+          "count": 10014,
+          "checksum": "3442264316"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10018,
+            "checksum": "2505131063"
+          },
+          "local": {
+            "count": 10018,
+            "checksum": "2505131063"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10014,
+            "checksum": "2842133317"
+          },
+          "local": {
+            "count": 10014,
+            "checksum": "3442264316"
+          },
+          "match": false
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:33.766Z",
+    "leftDown": [
+      3
+    ],
+    "variant": "node=3"
+  },
+  {
+    "scenario": "failure-case4",
+    "description": "Node 2 recovers and replays the writes it missed from the central node",
+    "isolation": "REPEATABLE READ",
+    "startedAt": "2026-12-03T14:58:33.769Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 2 crashed",
+        "data": {
+          "downNodes": [
+            2
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Concurrent writes while the node is down",
+        "data": [
+          {
+            "op": "UPDATE",
+            "key": 2,
+            "version": 132,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              2
+            ]
+          },
+          {
+            "op": "UPDATE",
+            "key": 4,
+            "version": 111,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              2
+            ]
+          },
+          {
+            "op": "INSERT",
+            "key": 1796309913777282,
+            "version": 1,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "step": 3,
+        "title": "State before recovery",
+        "data": {
+          "pending": {
+            "total": 3,
+            "byTarget": {
+              "node2": 3
+            }
+          },
+          "consistent": false
+        }
+      },
+      {
+        "step": 4,
+        "title": "Node 2 comes back online",
+        "data": {
+          "downNodes": []
+        }
+      },
+      {
+        "step": 5,
+        "title": "Replay of the replication log",
+        "data": {
+          "applied": 3,
+          "failed": 0,
+          "rounds": 2
+        }
+      },
+      {
+        "step": 6,
+        "title": "Pending entries after recovery",
+        "data": {
+          "total": 0,
+          "byTarget": {}
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20033,
+          "checksum": "784911155"
+        },
+        "2": {
+          "count": 10019,
+          "checksum": "2276411510"
+        },
+        "3": {
+          "count": 10014,
+          "checksum": "2842133317"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10019,
+            "checksum": "2276411510"
+          },
+          "local": {
+            "count": 10019,
+            "checksum": "2276411510"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10014,
+            "checksum": "2842133317"
+          },
+          "local": {
+            "count": 10014,
+            "checksum": "2842133317"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:33.897Z",
+    "variant": "node=2"
+  },
+  {
+    "scenario": "failure-case4",
+    "description": "Node 3 recovers and replays the writes it missed from the central node",
+    "isolation": "REPEATABLE READ",
+    "startedAt": "2026-12-03T14:58:33.900Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 3 crashed",
+        "data": {
+          "downNodes": [
+            3
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Concurrent writes while the node is down",
+        "data": [
+          {
+            "op": "UPDATE",
+            "key": 1,
+            "version": 137,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              3
+            ]
+          },
+          {
+            "op": "UPDATE",
+            "key": 3,
+            "version": 82,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              3
+            ]
+          },
+          {
+            "op": "INSERT",
+            "key": 1796309913903431,
+            "version": 1,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "step": 3,
+        "title": "State before recovery",
+        "data": {
+          "pending": {
+            "total": 3,
+            "byTarget": {
+              "node3": 3
+            }
+          },
+          "consistent": false
+        }
+      },
+      {
+        "step": 4,
+        "title": "Node 3 comes back online",
+        "data": {
+          "downNodes": []
+        }
+      },
+      {
+        "step": 5,
+        "title": "Replay of the replication log",
+        "data": {
+          "applied": 3,
+          "failed": 0,
+          "rounds": 2
+        }
+      },
+      {
+        "step": 6,
+        "title": "Pending entries after recovery",
+        "data": {
+          "total": 0,
+          "byTarget": {}
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20034,
+          "checksum": "1647777614"
+        },
+        "2": {
+          "count": 10019,
+          "checksum": "2276411510"
+        },
+        "3": {
+          "count": 10015,
+          "checksum": "3851968312"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10019,
+            "checksum": "2276411510"
+          },
+          "local": {
+            "count": 10019,
+            "checksum": "2276411510"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10015,
+            "checksum": "3851968312"
+          },
+          "local": {
+            "count": 10015,
+            "checksum": "3851968312"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:34.026Z",
+    "variant": "node=3"
+  },
+  {
+    "scenario": "global-crash",
+    "description": "All nodes crash while concurrent transactions are running; system recovers consistently",
+    "isolation": "REPEATABLE READ",
+    "startedAt": "2026-12-03T14:58:34.029Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Global crash while 6 transactions are in flight",
+        "data": {
+          "downNodes": [
+            1,
+            2,
+            3
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "In-flight transactions",
+        "data": {
+          "aborted": 6,
+          "committed": 0,
+          "errors": [
+            "Node 1 is down (simulated crash)"
+          ]
+        }
+      },
+      {
+        "step": 3,
+        "title": "New write while everything is down is rejected cleanly",
+        "data": {
+          "error": "No replica of row 2 is reachable (nodes 1, 2 are down)"
+        }
+      },
+      {
+        "step": 4,
+        "title": "Aborted transactions left no partial writes",
+        "data": {
+          "consistent": true,
+          "versionsUnchanged": true
+        }
+      },
+      {
+        "step": 5,
+        "title": "All nodes recovered; outbox replayed",
+        "data": {
+          "applied": 0,
+          "failed": 0,
+          "rounds": 1
+        }
+      },
+      {
+        "step": 6,
+        "title": "Same transactions retried after recovery",
+        "data": {
+          "succeeded": 6,
+          "of": 6
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20034,
+          "checksum": "878886887"
+        },
+        "2": {
+          "count": 10019,
+          "checksum": "3896915056"
+        },
+        "3": {
+          "count": 10015,
+          "checksum": "3693382551"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10019,
+            "checksum": "3896915056"
+          },
+          "local": {
+            "count": 10019,
+            "checksum": "3896915056"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10015,
+            "checksum": "3693382551"
+          },
+          "local": {
+            "count": 10015,
+            "checksum": "3693382551"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:34.972Z",
+    "variant": ""
+  },
+  {
+    "scenario": "benchmark",
+    "description": "20 concurrent clients, 200 operations, 30% writes on 10 hot rows",
+    "isolation": "REPEATABLE READ",
+    "startedAt": "2026-12-03T14:58:34.974Z",
+    "steps": [],
+    "pass": true,
+    "metrics": {
+      "seconds": 0.21,
+      "committed": 200,
+      "reads": 146,
+      "writes": 54,
+      "errors": 0,
+      "throughputTps": 956.9,
+      "avgLatencyMs": 19,
+      "p95LatencyMs": 68,
+      "deadlockRetries": 0
+    },
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20034,
+          "checksum": "333742007"
+        },
+        "2": {
+          "count": 10019,
+          "checksum": "400316324"
+        },
+        "3": {
+          "count": 10015,
+          "checksum": "70789139"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10019,
+            "checksum": "400316324"
+          },
+          "local": {
+            "count": 10019,
+            "checksum": "400316324"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10015,
+            "checksum": "70789139"
+          },
+          "local": {
+            "count": 10015,
+            "checksum": "70789139"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:35.243Z"
+  },
+  {
+    "scenario": "concurrency-case1",
+    "description": "Concurrent transactions at Nodes 1, 2 and 3 read the same data item",
+    "isolation": "SERIALIZABLE",
+    "startedAt": "2026-12-03T14:58:35.253Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Three concurrent reads of the same row",
+        "data": [
+          {
+            "origin": 1,
+            "servedBy": 1,
+            "ms": 302,
+            "row": {
+              "key": 2,
+              "delay": 43,
+              "cancelled": 0,
+              "version": 136
+            },
+            "secondRead": {
+              "key": 2,
+              "delay": 43,
+              "cancelled": 0,
+              "version": 136
+            }
+          },
+          {
+            "origin": 2,
+            "servedBy": 2,
+            "ms": 302,
+            "row": {
+              "key": 2,
+              "delay": 43,
+              "cancelled": 0,
+              "version": 136
+            },
+            "secondRead": {
+              "key": 2,
+              "delay": 43,
+              "cancelled": 0,
+              "version": 136
+            }
+          },
+          {
+            "origin": 3,
+            "servedBy": 1,
+            "ms": 302,
+            "row": {
+              "key": 2,
+              "delay": 43,
+              "cancelled": 0,
+              "version": 136
+            },
+            "secondRead": {
+              "key": 2,
+              "delay": 43,
+              "cancelled": 0,
+              "version": 136
+            }
+          }
+        ]
+      },
+      {
+        "step": 2,
+        "title": "All readers saw the same value",
+        "data": {
+          "distinctValues": 1
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20034,
+          "checksum": "333742007"
+        },
+        "2": {
+          "count": 10019,
+          "checksum": "400316324"
+        },
+        "3": {
+          "count": 10015,
+          "checksum": "70789139"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10019,
+            "checksum": "400316324"
+          },
+          "local": {
+            "count": 10019,
+            "checksum": "400316324"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10015,
+            "checksum": "70789139"
+          },
+          "local": {
+            "count": 10015,
+            "checksum": "70789139"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:35.610Z",
+    "variant": ""
+  },
+  {
+    "scenario": "concurrency-case2",
+    "description": "One transaction writes a row while transactions at other nodes read it",
+    "isolation": "SERIALIZABLE",
+    "startedAt": "2026-12-03T14:58:35.613Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Value before",
+        "data": {
+          "key": 2,
+          "delay": 43,
+          "cancelled": 0,
+          "version": 136
+        }
+      },
+      {
+        "step": 2,
+        "title": "Writer (Node 2, holds its locks 1.5 s before commit)",
+        "data": {
+          "version": 137,
+          "appliedOn": [
+            1,
+            2
+          ],
+          "newDelay": 50
+        }
+      },
+      {
+        "step": 3,
+        "title": "Readers",
+        "data": [
+          {
+            "reader": "1: origin 1",
+            "servedBy": 1,
+            "waitedMs": 1205,
+            "firstRead": {
+              "key": 2,
+              "delay": 50,
+              "cancelled": 0,
+              "version": 137
+            },
+            "secondRead": null,
+            "dirtyRead": false,
+            "nonRepeatableRead": false
+          },
+          {
+            "reader": "2: origin 2",
+            "servedBy": 2,
+            "waitedMs": 1207,
+            "firstRead": {
+              "key": 2,
+              "delay": 50,
+              "cancelled": 0,
+              "version": 137
+            },
+            "secondRead": null,
+            "dirtyRead": false,
+            "nonRepeatableRead": false
+          },
+          {
+            "reader": "3: origin 3",
+            "servedBy": 1,
+            "waitedMs": 1205,
+            "firstRead": {
+              "key": 2,
+              "delay": 50,
+              "cancelled": 0,
+              "version": 137
+            },
+            "secondRead": null,
+            "dirtyRead": false,
+            "nonRepeatableRead": false
+          },
+          {
+            "reader": "4: origin 1 (reads twice)",
+            "servedBy": 1,
+            "waitedMs": 3206,
+            "firstRead": {
+              "key": 2,
+              "delay": 50,
+              "cancelled": 0,
+              "version": 137
+            },
+            "secondRead": {
+              "key": 2,
+              "delay": 50,
+              "cancelled": 0,
+              "version": 137
+            },
+            "dirtyRead": false,
+            "nonRepeatableRead": false
+          }
+        ]
+      }
+    ],
+    "pass": true,
+    "anomalies": {
+      "dirtyReads": 0,
+      "nonRepeatableReads": 0
+    },
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20034,
+          "checksum": "2577487138"
+        },
+        "2": {
+          "count": 10019,
+          "checksum": "2644081969"
+        },
+        "3": {
+          "count": 10015,
+          "checksum": "70789139"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10019,
+            "checksum": "2644081969"
+          },
+          "local": {
+            "count": 10019,
+            "checksum": "2644081969"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10015,
+            "checksum": "70789139"
+          },
+          "local": {
+            "count": 10015,
+            "checksum": "70789139"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:39.179Z",
+    "variant": ""
+  },
+  {
+    "scenario": "concurrency-case3",
+    "description": "Transactions at Nodes 1, 2 and 3 write the same data item concurrently",
+    "isolation": "SERIALIZABLE",
+    "startedAt": "2026-12-03T14:58:39.183Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Value before",
+        "data": {
+          "key": 1,
+          "delay": 41,
+          "cancelled": null,
+          "version": 142
+        }
+      },
+      {
+        "step": 2,
+        "title": "Three concurrent writers (serialized by the row locks)",
+        "data": [
+          {
+            "origin": 1,
+            "ok": true,
+            "version": 145,
+            "appliedOn": [
+              1,
+              3
+            ],
+            "ms": 1822
+          },
+          {
+            "origin": 2,
+            "ok": true,
+            "version": 143,
+            "appliedOn": [
+              1,
+              3
+            ],
+            "ms": 610
+          },
+          {
+            "origin": 3,
+            "ok": true,
+            "version": 144,
+            "appliedOn": [
+              1,
+              3
+            ],
+            "ms": 1215
+          }
+        ]
+      },
+      {
+        "step": 3,
+        "title": "Value after (central / owner)",
+        "data": {
+          "central": {
+            "key": 1,
+            "delay": 100,
+            "cancelled": null,
+            "version": 145
+          },
+          "owner": {
+            "key": 1,
+            "delay": 100,
+            "cancelled": null,
+            "version": 145
+          }
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20034,
+          "checksum": "2951053495"
+        },
+        "2": {
+          "count": 10019,
+          "checksum": "2644081969"
+        },
+        "3": {
+          "count": 10015,
+          "checksum": "847052166"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10019,
+            "checksum": "2644081969"
+          },
+          "local": {
+            "count": 10019,
+            "checksum": "2644081969"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10015,
+            "checksum": "847052166"
+          },
+          "local": {
+            "count": 10015,
+            "checksum": "847052166"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:41.068Z",
+    "variant": ""
+  },
+  {
+    "scenario": "failure-case1",
+    "description": "Replication from Node 2 to the central node fails (central is down)",
+    "isolation": "SERIALIZABLE",
+    "startedAt": "2026-12-03T14:58:41.070Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 1 crashed",
+        "data": {
+          "downNodes": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Write issued at Node 2 while Node 1 is down",
+        "data": {
+          "version": 138,
+          "appliedOn": [
+            2
+          ],
+          "queuedFor": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 3,
+        "title": "Replication log (outbox)",
+        "data": {
+          "total": 1,
+          "byTarget": {
+            "node1": 1
+          }
+        }
+      },
+      {
+        "step": 4,
+        "title": "User still reads the new value (shielded from the failure)",
+        "data": {
+          "servedBy": 2,
+          "row": {
+            "key": 2,
+            "delay": 61,
+            "cancelled": 0,
+            "version": 138
+          }
+        }
+      },
+      {
+        "step": 5,
+        "title": "Expected divergence: Node 1 is stale until it recovers",
+        "data": {
+          "consistent": false
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": false,
+      "simulatedDown": [
+        1
+      ],
+      "nodes": {
+        "1": {
+          "count": 20034,
+          "checksum": "2951053495"
+        },
+        "2": {
+          "count": 10019,
+          "checksum": "635333879"
+        },
+        "3": {
+          "count": 10015,
+          "checksum": "847052166"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10019,
+            "checksum": "2644081969"
+          },
+          "local": {
+            "count": 10019,
+            "checksum": "635333879"
+          },
+          "match": false
+        },
+        "node3": {
+          "central": {
+            "count": 10015,
+            "checksum": "847052166"
+          },
+          "local": {
+            "count": 10015,
+            "checksum": "847052166"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:41.143Z",
+    "leftDown": [
+      1
+    ],
+    "variant": "from=2"
+  },
+  {
+    "scenario": "failure-case1",
+    "description": "Replication from Node 3 to the central node fails (central is down)",
+    "isolation": "SERIALIZABLE",
+    "startedAt": "2026-12-03T14:58:41.147Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 1 crashed",
+        "data": {
+          "downNodes": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Write issued at Node 3 while Node 1 is down",
+        "data": {
+          "version": 146,
+          "appliedOn": [
+            3
+          ],
+          "queuedFor": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 3,
+        "title": "Replication log (outbox)",
+        "data": {
+          "total": 1,
+          "byTarget": {
+            "node1": 1
+          }
+        }
+      },
+      {
+        "step": 4,
+        "title": "User still reads the new value (shielded from the failure)",
+        "data": {
+          "servedBy": 3,
+          "row": {
+            "key": 1,
+            "delay": 111,
+            "cancelled": null,
+            "version": 146
+          }
+        }
+      },
+      {
+        "step": 5,
+        "title": "Expected divergence: Node 1 is stale until it recovers",
+        "data": {
+          "consistent": false
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": false,
+      "simulatedDown": [
+        1
+      ],
+      "nodes": {
+        "1": {
+          "count": 20034,
+          "checksum": "396530033"
+        },
+        "2": {
+          "count": 10019,
+          "checksum": "635333879"
+        },
+        "3": {
+          "count": 10015,
+          "checksum": "3249055510"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10019,
+            "checksum": "635333879"
+          },
+          "local": {
+            "count": 10019,
+            "checksum": "635333879"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10015,
+            "checksum": "847052166"
+          },
+          "local": {
+            "count": 10015,
+            "checksum": "3249055510"
+          },
+          "match": false
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:41.222Z",
+    "leftDown": [
+      1
+    ],
+    "variant": "from=3"
+  },
+  {
+    "scenario": "failure-case2",
+    "description": "Central node recovers and replays the writes it missed (made at Nodes 2 and 3)",
+    "isolation": "SERIALIZABLE",
+    "startedAt": "2026-12-03T14:58:41.225Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 1 crashed",
+        "data": {
+          "downNodes": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Concurrent writes while the node is down",
+        "data": [
+          {
+            "op": "UPDATE",
+            "key": 2,
+            "version": 139,
+            "appliedOn": [
+              2
+            ],
+            "queuedFor": [
+              1
+            ]
+          },
+          {
+            "op": "UPDATE",
+            "key": 4,
+            "version": 116,
+            "appliedOn": [
+              2
+            ],
+            "queuedFor": [
+              1
+            ]
+          },
+          {
+            "op": "INSERT",
+            "key": 1796309921234088,
+            "version": 1,
+            "appliedOn": [
+              2
+            ],
+            "queuedFor": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "step": 3,
+        "title": "State before recovery",
+        "data": {
+          "pending": {
+            "total": 3,
+            "byTarget": {
+              "node1": 3
+            }
+          },
+          "consistent": false
+        }
+      },
+      {
+        "step": 4,
+        "title": "Node 1 comes back online",
+        "data": {
+          "downNodes": []
+        }
+      },
+      {
+        "step": 5,
+        "title": "Replay of the replication log",
+        "data": {
+          "applied": 3,
+          "failed": 0,
+          "rounds": 2
+        }
+      },
+      {
+        "step": 6,
+        "title": "Pending entries after recovery",
+        "data": {
+          "total": 0,
+          "byTarget": {}
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20035,
+          "checksum": "126697634"
+        },
+        "2": {
+          "count": 10020,
+          "checksum": "3324372916"
+        },
+        "3": {
+          "count": 10015,
+          "checksum": "3249055510"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10020,
+            "checksum": "3324372916"
+          },
+          "local": {
+            "count": 10020,
+            "checksum": "3324372916"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10015,
+            "checksum": "3249055510"
+          },
+          "local": {
+            "count": 10015,
+            "checksum": "3249055510"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:41.365Z",
+    "variant": "from=2"
+  },
+  {
+    "scenario": "failure-case2",
+    "description": "Central node recovers and replays the writes it missed (made at Nodes 3 and 2)",
+    "isolation": "SERIALIZABLE",
+    "startedAt": "2026-12-03T14:58:41.368Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 1 crashed",
+        "data": {
+          "downNodes": [
+            1
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Concurrent writes while the node is down",
+        "data": [
+          {
+            "op": "UPDATE",
+            "key": 1,
+            "version": 147,
+            "appliedOn": [
+              3
+            ],
+            "queuedFor": [
+              1
+            ]
+          },
+          {
+            "op": "UPDATE",
+            "key": 3,
+            "version": 87,
+            "appliedOn": [
+              3
+            ],
+            "queuedFor": [
+              1
+            ]
+          },
+          {
+            "op": "INSERT",
+            "key": 1796309921371541,
+            "version": 1,
+            "appliedOn": [
+              3
+            ],
+            "queuedFor": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "step": 3,
+        "title": "State before recovery",
+        "data": {
+          "pending": {
+            "total": 3,
+            "byTarget": {
+              "node1": 3
+            }
+          },
+          "consistent": false
+        }
+      },
+      {
+        "step": 4,
+        "title": "Node 1 comes back online",
+        "data": {
+          "downNodes": []
+        }
+      },
+      {
+        "step": 5,
+        "title": "Replay of the replication log",
+        "data": {
+          "applied": 3,
+          "failed": 0,
+          "rounds": 2
+        }
+      },
+      {
+        "step": 6,
+        "title": "Pending entries after recovery",
+        "data": {
+          "total": 0,
+          "byTarget": {}
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20036,
+          "checksum": "4078026952"
+        },
+        "2": {
+          "count": 10020,
+          "checksum": "3324372916"
+        },
+        "3": {
+          "count": 10016,
+          "checksum": "892610428"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10020,
+            "checksum": "3324372916"
+          },
+          "local": {
+            "count": 10020,
+            "checksum": "3324372916"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10016,
+            "checksum": "892610428"
+          },
+          "local": {
+            "count": 10016,
+            "checksum": "892610428"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:41.492Z",
+    "variant": "from=3"
+  },
+  {
+    "scenario": "failure-case3",
+    "description": "Replication from the central node to Node 2 fails (Node 2 is down)",
+    "isolation": "SERIALIZABLE",
+    "startedAt": "2026-12-03T14:58:41.495Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 2 crashed",
+        "data": {
+          "downNodes": [
+            2
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Write issued at Node 1 while Node 2 is down",
+        "data": {
+          "version": 140,
+          "appliedOn": [
+            1
+          ],
+          "queuedFor": [
+            2
+          ]
+        }
+      },
+      {
+        "step": 3,
+        "title": "Replication log (outbox)",
+        "data": {
+          "total": 1,
+          "byTarget": {
+            "node2": 1
+          }
+        }
+      },
+      {
+        "step": 4,
+        "title": "User still reads the new value (shielded from the failure)",
+        "data": {
+          "servedBy": 1,
+          "row": {
+            "key": 2,
+            "delay": 32,
+            "cancelled": 0,
+            "version": 140
+          }
+        }
+      },
+      {
+        "step": 5,
+        "title": "Expected divergence: Node 2 is stale until it recovers",
+        "data": {
+          "consistent": false
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": false,
+      "simulatedDown": [
+        2
+      ],
+      "nodes": {
+        "1": {
+          "count": 20036,
+          "checksum": "953087144"
+        },
+        "2": {
+          "count": 10020,
+          "checksum": "3324372916"
+        },
+        "3": {
+          "count": 10016,
+          "checksum": "892610428"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10020,
+            "checksum": "234542036"
+          },
+          "local": {
+            "count": 10020,
+            "checksum": "3324372916"
+          },
+          "match": false
+        },
+        "node3": {
+          "central": {
+            "count": 10016,
+            "checksum": "892610428"
+          },
+          "local": {
+            "count": 10016,
+            "checksum": "892610428"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:41.555Z",
+    "leftDown": [
+      2
+    ],
+    "variant": "node=2"
+  },
+  {
+    "scenario": "failure-case3",
+    "description": "Replication from the central node to Node 3 fails (Node 3 is down)",
+    "isolation": "SERIALIZABLE",
+    "startedAt": "2026-12-03T14:58:41.558Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 3 crashed",
+        "data": {
+          "downNodes": [
+            3
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Write issued at Node 1 while Node 3 is down",
+        "data": {
+          "version": 148,
+          "appliedOn": [
+            1
+          ],
+          "queuedFor": [
+            3
+          ]
+        }
+      },
+      {
+        "step": 3,
+        "title": "Replication log (outbox)",
+        "data": {
+          "total": 1,
+          "byTarget": {
+            "node3": 1
+          }
+        }
+      },
+      {
+        "step": 4,
+        "title": "User still reads the new value (shielded from the failure)",
+        "data": {
+          "servedBy": 1,
+          "row": {
+            "key": 1,
+            "delay": 32,
+            "cancelled": null,
+            "version": 148
+          }
+        }
+      },
+      {
+        "step": 5,
+        "title": "Expected divergence: Node 3 is stale until it recovers",
+        "data": {
+          "consistent": false
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": false,
+      "simulatedDown": [
+        3
+      ],
+      "nodes": {
+        "1": {
+          "count": 20036,
+          "checksum": "1429467962"
+        },
+        "2": {
+          "count": 10020,
+          "checksum": "234542036"
+        },
+        "3": {
+          "count": 10016,
+          "checksum": "892610428"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10020,
+            "checksum": "234542036"
+          },
+          "local": {
+            "count": 10020,
+            "checksum": "234542036"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10016,
+            "checksum": "1489576174"
+          },
+          "local": {
+            "count": 10016,
+            "checksum": "892610428"
+          },
+          "match": false
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:41.625Z",
+    "leftDown": [
+      3
+    ],
+    "variant": "node=3"
+  },
+  {
+    "scenario": "failure-case4",
+    "description": "Node 2 recovers and replays the writes it missed from the central node",
+    "isolation": "SERIALIZABLE",
+    "startedAt": "2026-12-03T14:58:41.628Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 2 crashed",
+        "data": {
+          "downNodes": [
+            2
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Concurrent writes while the node is down",
+        "data": [
+          {
+            "op": "UPDATE",
+            "key": 2,
+            "version": 141,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              2
+            ]
+          },
+          {
+            "op": "UPDATE",
+            "key": 4,
+            "version": 117,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              2
+            ]
+          },
+          {
+            "op": "INSERT",
+            "key": 1796309921637290,
+            "version": 1,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "step": 3,
+        "title": "State before recovery",
+        "data": {
+          "pending": {
+            "total": 3,
+            "byTarget": {
+              "node2": 3
+            }
+          },
+          "consistent": false
+        }
+      },
+      {
+        "step": 4,
+        "title": "Node 2 comes back online",
+        "data": {
+          "downNodes": []
+        }
+      },
+      {
+        "step": 5,
+        "title": "Replay of the replication log",
+        "data": {
+          "applied": 3,
+          "failed": 0,
+          "rounds": 2
+        }
+      },
+      {
+        "step": 6,
+        "title": "Pending entries after recovery",
+        "data": {
+          "total": 0,
+          "byTarget": {}
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20037,
+          "checksum": "1358001668"
+        },
+        "2": {
+          "count": 10021,
+          "checksum": "137909994"
+        },
+        "3": {
+          "count": 10016,
+          "checksum": "1489576174"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10021,
+            "checksum": "137909994"
+          },
+          "local": {
+            "count": 10021,
+            "checksum": "137909994"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10016,
+            "checksum": "1489576174"
+          },
+          "local": {
+            "count": 10016,
+            "checksum": "1489576174"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:41.759Z",
+    "variant": "node=2"
+  },
+  {
+    "scenario": "failure-case4",
+    "description": "Node 3 recovers and replays the writes it missed from the central node",
+    "isolation": "SERIALIZABLE",
+    "startedAt": "2026-12-03T14:58:41.762Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Node 3 crashed",
+        "data": {
+          "downNodes": [
+            3
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "Concurrent writes while the node is down",
+        "data": [
+          {
+            "op": "UPDATE",
+            "key": 1,
+            "version": 149,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              3
+            ]
+          },
+          {
+            "op": "UPDATE",
+            "key": 3,
+            "version": 88,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              3
+            ]
+          },
+          {
+            "op": "INSERT",
+            "key": 1796309921766979,
+            "version": 1,
+            "appliedOn": [
+              1
+            ],
+            "queuedFor": [
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "step": 3,
+        "title": "State before recovery",
+        "data": {
+          "pending": {
+            "total": 3,
+            "byTarget": {
+              "node3": 3
+            }
+          },
+          "consistent": false
+        }
+      },
+      {
+        "step": 4,
+        "title": "Node 3 comes back online",
+        "data": {
+          "downNodes": []
+        }
+      },
+      {
+        "step": 5,
+        "title": "Replay of the replication log",
+        "data": {
+          "applied": 3,
+          "failed": 0,
+          "rounds": 2
+        }
+      },
+      {
+        "step": 6,
+        "title": "Pending entries after recovery",
+        "data": {
+          "total": 0,
+          "byTarget": {}
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20038,
+          "checksum": "2745685428"
+        },
+        "2": {
+          "count": 10021,
+          "checksum": "137909994"
+        },
+        "3": {
+          "count": 10017,
+          "checksum": "2879357790"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10021,
+            "checksum": "137909994"
+          },
+          "local": {
+            "count": 10021,
+            "checksum": "137909994"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10017,
+            "checksum": "2879357790"
+          },
+          "local": {
+            "count": 10017,
+            "checksum": "2879357790"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:41.889Z",
+    "variant": "node=3"
+  },
+  {
+    "scenario": "global-crash",
+    "description": "All nodes crash while concurrent transactions are running; system recovers consistently",
+    "isolation": "SERIALIZABLE",
+    "startedAt": "2026-12-03T14:58:41.892Z",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Global crash while 6 transactions are in flight",
+        "data": {
+          "downNodes": [
+            1,
+            2,
+            3
+          ]
+        }
+      },
+      {
+        "step": 2,
+        "title": "In-flight transactions",
+        "data": {
+          "aborted": 6,
+          "committed": 0,
+          "errors": [
+            "Node 1 is down (simulated crash)"
+          ]
+        }
+      },
+      {
+        "step": 3,
+        "title": "New write while everything is down is rejected cleanly",
+        "data": {
+          "error": "No replica of row 2 is reachable (nodes 1, 2 are down)"
+        }
+      },
+      {
+        "step": 4,
+        "title": "Aborted transactions left no partial writes",
+        "data": {
+          "consistent": true,
+          "versionsUnchanged": true
+        }
+      },
+      {
+        "step": 5,
+        "title": "All nodes recovered; outbox replayed",
+        "data": {
+          "applied": 0,
+          "failed": 0,
+          "rounds": 1
+        }
+      },
+      {
+        "step": 6,
+        "title": "Same transactions retried after recovery",
+        "data": {
+          "succeeded": 6,
+          "of": 6
+        }
+      }
+    ],
+    "pass": true,
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20038,
+          "checksum": "4294008349"
+        },
+        "2": {
+          "count": 10021,
+          "checksum": "532545715"
+        },
+        "3": {
+          "count": 10017,
+          "checksum": "3763297966"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10021,
+            "checksum": "532545715"
+          },
+          "local": {
+            "count": 10021,
+            "checksum": "532545715"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10017,
+            "checksum": "3763297966"
+          },
+          "local": {
+            "count": 10017,
+            "checksum": "3763297966"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:42.835Z",
+    "variant": ""
+  },
+  {
+    "scenario": "benchmark",
+    "description": "20 concurrent clients, 200 operations, 30% writes on 10 hot rows",
+    "isolation": "SERIALIZABLE",
+    "startedAt": "2026-12-03T14:58:42.838Z",
+    "steps": [],
+    "pass": true,
+    "metrics": {
+      "seconds": 0.2,
+      "committed": 200,
+      "reads": 138,
+      "writes": 62,
+      "errors": 0,
+      "throughputTps": 1005,
+      "avgLatencyMs": 18,
+      "p95LatencyMs": 49,
+      "deadlockRetries": 0
+    },
+    "consistency": {
+      "consistent": true,
+      "simulatedDown": [],
+      "nodes": {
+        "1": {
+          "count": 20038,
+          "checksum": "444666083"
+        },
+        "2": {
+          "count": 10021,
+          "checksum": "1957213808"
+        },
+        "3": {
+          "count": 10017,
+          "checksum": "1848223379"
+        }
+      },
+      "fragments": {
+        "node2": {
+          "central": {
+            "count": 10021,
+            "checksum": "1957213808"
+          },
+          "local": {
+            "count": 10021,
+            "checksum": "1957213808"
+          },
+          "match": true
+        },
+        "node3": {
+          "central": {
+            "count": 10017,
+            "checksum": "1848223379"
+          },
+          "local": {
+            "count": 10017,
+            "checksum": "1848223379"
+          },
+          "match": true
+        }
+      },
+      "overlapViolations": {
+        "node2": 0,
+        "node3": 0
+      },
+      "errors": {},
+      "totalMatch": true
+    },
+    "finishedAt": "2026-12-03T14:58:43.093Z"
+  }
+]
