@@ -1,18 +1,3 @@
-// Update strategy: "deferred modification" (redo-only, log-first) with pessimistic row locks.
-//
-//   1. Replicas of a row = [Node 1, owner(key)]. They are always locked in this fixed order.
-//   2. All reachable replicas are locked first (lock -> write), so concurrent writers to the same row
-//      serialize on the row lock, at the central node or, if the central node is down, at the owner node.
-//   3. COMMIT POINT: the change is applied ONLY on the first reachable replica (the coordinator replica).
-//      In the SAME local transaction a replication_log row (PENDING) is written for EVERY other replica,
-//      reachable or not. That commit is the durable "commit record": from then on the change is guaranteed
-//      to reach every replica, because the redo records are already durable.
-//   4. REDO: after the commit point the change is applied to the remaining reachable replicas and their log
-//      entries are marked APPLIED. If a replica is down, an apply fails, or the coordinator crashes, the entry
-//      simply stays PENDING and the replay worker applies it later. applyVersioned is version-checked, so
-//      redo is idempotent. There is no undo: nothing is ever applied to a secondary before the commit point.
-//   5. Reads are served by the origin node when it holds the row, otherwise by another replica
-//      (location transparency + availability). A secondary may briefly lag until its redo is applied.
 const { randomUUID } = require('crypto');
 const { pools, getIsolation, LOCAL_NODE } = require('../config/nodes');
 const sim = require('../failure/simulator');
@@ -36,10 +21,6 @@ function normalize(data = {}) {
   return out;
 }
 
-// Version-checked, idempotent apply. Used by the coordinated write AND by the replay worker.
-// strictInsert: used for a brand-new INSERT issued by a client. A plain INSERT makes a concurrent duplicate
-// fail with ER_DUP_ENTRY (-> 409) instead of being silently merged by the upsert below, which would let two
-// clients both be told "inserted" under READ UNCOMMITTED / READ COMMITTED (no gap lock on a missing row).
 async function applyVersioned(conn, op, img, version, { strictInsert = false } = {}) {
   if (op === 'DELETE') {
     await conn.query('DELETE FROM stop_event WHERE stop_event_key = ? AND version <= ?', [img.stop_event_key, version]);
@@ -69,9 +50,6 @@ async function applyVersioned(conn, op, img, version, { strictInsert = false } =
     [img.stop_event_key, img.date_key, img.station_key, img.arrival_delay_min ?? null, img.arrival_cancelled ?? null, version]);
 }
 
-// Insert one replication_log row. The column list is built from the values actually supplied, and
-// source_node is only included when the table has that column - a hand-edited column list that no longer
-// matches its values silently shifts every value one column to the left (wrong target_node, wrong status).
 const hasSourceNode = {};
 async function insertLog(db, node, e) {
   if (hasSourceNode[node] === undefined) {
@@ -87,8 +65,6 @@ async function insertLog(db, node, e) {
 }
 async function queueLog(conn, entry) { await insertLog(conn, entry.source, entry); }
 
-// Mark the redo record of (txn, target) as APPLIED once the secondary replica has committed it. Failing here is
-// harmless: the entry stays PENDING and the replay re-applies it idempotently.
 async function markApplied(db, { txnId, key, target }) {
   await db.query(
     "UPDATE replication_log SET status='APPLIED', applied_at=NOW(3), attempts=attempts+1, last_error=NULL " +
