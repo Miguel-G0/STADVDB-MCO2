@@ -1,14 +1,18 @@
-// Update strategy: "write-all-available" with pessimistic row locks and a transactional outbox.
+// Update strategy: "deferred modification" (redo-only, log-first) with pessimistic row locks.
 //
 //   1. Replicas of a row = [Node 1, owner(key)]. They are always locked in this fixed order.
-//   2. All reachable replicas are written inside ONE coordinated unit (lock -> write -> commit).
-//      Concurrent writers to the same row therefore serialize on the row lock, at the central node
-//      or, if the central node is down, at the owner node.
-//   3. For every replica that is unreachable, a replication_log row (PENDING) is inserted in the
-//      same transaction as the data change on a reachable replica. The replay worker applies it
-//      when the replica comes back, with a version check so replays are idempotent.
-//   4. Reads are served by the origin node when it holds the row, otherwise by another replica
-//      (location transparency + availability).
+//   2. All reachable replicas are locked first (lock -> write), so concurrent writers to the same row
+//      serialize on the row lock, at the central node or, if the central node is down, at the owner node.
+//   3. COMMIT POINT: the change is applied ONLY on the first reachable replica (the coordinator replica).
+//      In the SAME local transaction a replication_log row (PENDING) is written for EVERY other replica,
+//      reachable or not. That commit is the durable "commit record": from then on the change is guaranteed
+//      to reach every replica, because the redo records are already durable.
+//   4. REDO: after the commit point the change is applied to the remaining reachable replicas and their log
+//      entries are marked APPLIED. If a replica is down, an apply fails, or the coordinator crashes, the entry
+//      simply stays PENDING and the replay worker applies it later. applyVersioned is version-checked, so
+//      redo is idempotent. There is no undo: nothing is ever applied to a secondary before the commit point.
+//   5. Reads are served by the origin node when it holds the row, otherwise by another replica
+//      (location transparency + availability). A secondary may briefly lag until its redo is applied.
 const { randomUUID } = require('crypto');
 const { pools, getIsolation, LOCAL_NODE } = require('../config/nodes');
 const sim = require('../failure/simulator');
@@ -83,6 +87,14 @@ async function insertLog(db, node, e) {
 }
 async function queueLog(conn, entry) { await insertLog(conn, entry.source, entry); }
 
+// Mark the redo record of (txn, target) as APPLIED once the secondary replica has committed it. Failing here is
+// harmless: the entry stays PENDING and the replay re-applies it idempotently.
+async function markApplied(db, { txnId, key, target }) {
+  await db.query(
+    "UPDATE replication_log SET status='APPLIED', applied_at=NOW(3), attempts=attempts+1, last_error=NULL " +
+    "WHERE txn_id=? AND row_key=? AND target_node=? AND status <> 'APPLIED'", [txnId, key, target]);
+}
+
 async function writeRow(opts) {
   const { op, data = {}, origin = LOCAL_NODE, holdMs = 0, isolation = getIsolation() } = opts;
   if (!['INSERT', 'UPDATE', 'DELETE'].includes(op)) throw httpError(400, 'op must be INSERT, UPDATE or DELETE');
@@ -119,32 +131,38 @@ async function writeRow(opts) {
       const image = { stop_event_key: key };
       if (op !== 'DELETE') for (const f of FIELDS) image[f] = changes[f] !== undefined ? changes[f] : (base[f] ?? null);
 
-      // Phase 2: write on every reachable replica.
-      for (const t of txns) await applyVersioned(t.conn, op, image, newVersion, { strictInsert: op === 'INSERT' });
+      // Phase 2 (deferred): modify the coordinator replica only, and in the SAME local transaction write a
+      // PENDING redo record for EVERY other replica (reachable or not).
+      const primary = txns[0];
+      const others = replicas.filter((n) => n !== primary.node);
+      await applyVersioned(primary.conn, op, image, newVersion, { strictInsert: op === 'INSERT' });
       if (holdMs) await sleep(holdMs);       // widens the overlap window for concurrency experiments
-
-      // Outbox: queue the change for every unreachable replica, atomically with the write.
-      for (const d of down) {
-        await queueLog(txns[0].conn, { txnId, op, key, image, version: newVersion, source: txns[0].node, target: d });
+      for (const d of others) {
+        await queueLog(primary.conn, { txnId, op, key, image, version: newVersion, source: primary.node, target: d });
       }
 
-      // Phase 3: commit in order. If a later commit fails, queue it for replay on the committed node.
-      const committed = [];
-      const lateFailures = [];
-      for (const t of txns) {
-        try { await t.commit(); committed.push(t.node); } catch (e) {
-          if (!committed.length) throw e;
-          lateFailures.push({ node: t.node, error: e.message });
-        }
-      }
-      for (const f of lateFailures) {
+      // COMMIT POINT: data change + all redo records become durable atomically. A failure up to here rolls
+      // everything back (and may be retried by withRetry); nothing has touched any other replica yet.
+      await primary.commit();
+
+      // Phase 3 (redo): apply to the remaining reachable replicas. From here on the outcome is decided, so
+      // errors must NOT propagate (a retry would create a second version): a failed replica keeps its
+      // PENDING entry and is completed by the replay worker.
+      const appliedOn = [primary.node];
+      for (const t of txns.slice(1)) {
         try {
-          await insertLog(pools[committed[0]], committed[0], { txnId, op, key, image, version: newVersion, source: committed[0], target: f.node, status: 'FAILED', error: f.error.slice(0, 250) });
-        } catch (_) { /* nothing more can be done: documented limitation */ }
+          await applyVersioned(t.conn, op, image, newVersion);
+          await t.commit();
+        } catch (_) {
+          await t.rollback();                // no-op if commit() already rolled back and released
+          continue;
+        }
+        appliedOn.push(t.node);
+        try { await markApplied(pools[primary.node], { txnId, key, target: t.node }); } catch (_) { /* replay is idempotent */ }
       }
       return {
         txnId, op, key, version: newVersion, origin, owner: ownerNode(key), isolation,
-        appliedOn: committed, pendingFor: [...down, ...lateFailures.map((f) => f.node)],
+        appliedOn, pendingFor: others.filter((n) => !appliedOn.includes(n)),
         committedAt: Date.now(), ms: Date.now() - t0,
       };
     } finally {
