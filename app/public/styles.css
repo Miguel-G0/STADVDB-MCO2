@@ -29,19 +29,46 @@ html {
         var(--c2);
     background-size: calc(4*var(--s)) calc(4*var(--s));
 }
-body { font-family: "Noto Sans", sans-serif; font-size: 1rem; color: var(--text-color); margin: 0; }
-h1, h3 { margin: 0; letter-spacing: 0.15em; }
+body { 
+    font-family: "Noto Sans", sans-serif; 
+    font-size: 1rem; 
+    color: var(--text-color); 
+    margin: 0; 
+}
+h1, h3 { 
+    margin: 0; 
+    letter-spacing: 0.15em; 
+}
 h1 { font-size: 1.2rem; }
 h3 { font-size: 1rem; }
-h4 { margin: 14px 0 6px; font-size: .9rem; letter-spacing: .06em; }
+h4 { 
+    margin: 14px 0 6px; 
+    font-size: .9rem; 
+    letter-spacing: .06em; 
+}
 p { margin: 0; }
-.muted { color: var(--muted); font-size: 0.85rem; }
+.muted { 
+    color: var(--muted); 
+    font-size: 0.85rem; 
+}
 [hidden] { display: none !important; }
 .err-text { color: var(--err); }
 .spacer { flex: 1; }
-
-.container { max-width: 1080px; margin: 0 auto; padding: 16px 16px 90px; display: flex; flex-direction: column; gap: 12px; }
-.card { background: var(--bg); border: 2px solid var(--bg); border-radius: 20px; box-shadow: var(--shadow); padding: 16px 24px; }
+.container { 
+    max-width: 1080px; 
+    margin: 0 auto; 
+    padding: 16px 16px 90px; 
+    display: flex; 
+    flex-direction: column; 
+    gap: 12px; 
+}
+.card { 
+    background: var(--bg); 
+    border: 2px solid var(--bg); 
+    border-radius: 20px; 
+    box-shadow: var(--shadow); 
+    padding: 16px 24px; 
+}
 
 /* ---------- header: settings card, then one card per node ----------
    The <header> itself is only a transparent wrapper, so the settings bar and
@@ -199,7 +226,19 @@ body.drawer-open.pinned .container { padding-right: 540px; }
 .step .n { color: var(--muted); margin-right: 6px; }
 pre { background: var(--c1); border-radius: 10px; padding: 10px; margin: 6px 0 0; overflow: auto; font-size: .8rem; max-height: 340px; white-space: pre-wrap; word-break: break-word; }
 .summary h4:first-child { margin-top: 0; }
-
+.train{
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+.train img{
+    width: 200px; 
+    height: auto; 
+}
+.train small{
+    padding-bottom: 50px; 
+}
 @media (max-width: 960px) {
     .node-grp { grid-template-columns: 1fr; }
     .grid { grid-template-columns: 1fr; }
