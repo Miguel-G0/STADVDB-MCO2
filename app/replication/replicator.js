@@ -67,8 +67,8 @@ async function applyVersioned(conn, op, img, version, { strictInsert = false } =
 
 async function queueLog(conn, entry) {
   await conn.query(
-    `INSERT INTO replication_log (txn_id, operation, row_key, payload, source_node, target_node, status, last_error)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO replication_log (txn_id, operation, row_key, payload, target_node, status, last_error)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [entry.txnId, entry.op, entry.key, JSON.stringify({ row: entry.image, version: entry.version }),
       entry.source, entry.target, entry.status || 'PENDING', entry.error || null]);
 }
