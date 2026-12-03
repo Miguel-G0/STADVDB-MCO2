@@ -33,9 +33,24 @@ function normalize(data = {}) {
 }
 
 // Version-checked, idempotent apply. Used by the coordinated write AND by the replay worker.
-async function applyVersioned(conn, op, img, version) {
+// strictInsert: used for a brand-new INSERT issued by a client. A plain INSERT makes a concurrent duplicate
+// fail with ER_DUP_ENTRY (-> 409) instead of being silently merged by the upsert below, which would let two
+// clients both be told "inserted" under READ UNCOMMITTED / READ COMMITTED (no gap lock on a missing row).
+async function applyVersioned(conn, op, img, version, { strictInsert = false } = {}) {
   if (op === 'DELETE') {
     await conn.query('DELETE FROM stop_event WHERE stop_event_key = ? AND version <= ?', [img.stop_event_key, version]);
+    return;
+  }
+  if (strictInsert) {
+    try {
+      await conn.query(
+        `INSERT INTO stop_event (stop_event_key, date_key, station_key, arrival_delay_min, arrival_cancelled, version)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [img.stop_event_key, img.date_key, img.station_key, img.arrival_delay_min ?? null, img.arrival_cancelled ?? null, version]);
+    } catch (e) {
+      if (e.errno === 1062 || e.code === 'ER_DUP_ENTRY') throw httpError(409, `Row ${img.stop_event_key} already exists`);
+      throw e;
+    }
     return;
   }
   await conn.query(
@@ -95,7 +110,7 @@ async function writeRow(opts) {
       if (op !== 'DELETE') for (const f of FIELDS) image[f] = changes[f] !== undefined ? changes[f] : (base[f] ?? null);
 
       // Phase 2: write on every reachable replica.
-      for (const t of txns) await applyVersioned(t.conn, op, image, newVersion);
+      for (const t of txns) await applyVersioned(t.conn, op, image, newVersion, { strictInsert: op === 'INSERT' });
       if (holdMs) await sleep(holdMs);       // widens the overlap window for concurrency experiments
 
       // Outbox: queue the change for every unreachable replica, atomically with the write.

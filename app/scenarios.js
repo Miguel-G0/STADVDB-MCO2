@@ -69,7 +69,7 @@ async function concurrencyCase2() {
     return {
       reader: `${i + 1}: origin ${x.origin}${readerSpecs[i].holdMs ? ' (reads twice)' : ''}`, servedBy: x.servedBy, waitedMs: x.ms,
       firstRead: first, secondRead: second,
-      dirtyRead: first.version === w.version && x.firstReadAt < w.committedAt,
+      dirtyRead: first.version === w.version && x.firstReadAt < w.committedAt - 150,   // 150 ms: committedAt is taken after both commits
       nonRepeatableRead: !!second && JSON.stringify(first) !== JSON.stringify(second),
     };
   });

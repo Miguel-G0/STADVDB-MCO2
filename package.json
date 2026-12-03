@@ -8,9 +8,13 @@
     "start": "node app/server.js",
     "load": "node scripts/load_data.js",
     "verify": "node scripts/verify_consistency.js",
-    "test:cases": "node scripts/test_cases.js"
+    "test:cases": "node scripts/test_cases.js",
+    "test:concurrency": "node scripts/test_concurrency.js",
+    "test:failure": "node scripts/test_failure_recovery.js"
   },
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
     "csv-parse": "^5.5.6",
     "dotenv": "^16.4.5",
