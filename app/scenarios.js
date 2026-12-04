@@ -1,4 +1,4 @@
-// Pre-built experiments - the 3 concurrency cases, the 4 failure/recovery cases, global crash,
+// 3 concurrency cases, 4 failure/recovery cases, global crash,
 // and a throughput benchmark used to justify the isolation level
 // each returns a structured report 
 const { pools, getIsolation } = require('./config/nodes');
