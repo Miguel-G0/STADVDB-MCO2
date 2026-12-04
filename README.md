@@ -1,5 +1,8 @@
 # STADVDB-MCO2
 
+##### Deployed Link (ngrok)
+https://student-crown-unwoven.ngrok-free.dev/ 
+
 #### Before you run 
 1. Setup Docker and Docker Compose in your device 
 2. Add the services-2025.csv file in the main project folder. 
