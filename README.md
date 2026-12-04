@@ -1,6 +1,8 @@
 # STADVDB-MCO2
 Distributed database web application for the 2025 Dutch Railway dataset
 
+The web app runs a 3-node MySQL setup with horizontal fragmentation, replication, concurrency control, and failure/recovery simulation. Users can view and search stop events, insert, update, and delete a stop event from a chosen origin node, change the isolation level, crash and recover each node (or all of them), replay the replication log, run the experiment scenarios, and run a consistency check across the three nodes.
+
 ## Architecture
 
 | Node | Role | Rows stored |
@@ -16,14 +18,10 @@ Distributed database web application for the 2025 Dutch Railway dataset
 
 
 
-
 ##### Deployed Link (ngrok)
 https://student-crown-unwoven.ngrok-free.dev/ 
+> **Note:** The link only works while the ngrok tunnel is running, therefore if the tunnel is shut down, the link will not work.
 
-
-## Using the web app
-
-It runs a 3-node MySQL setup with horizontal fragmentation, replication, concurrency control, and failure/recovery simulation. From the web app you can view and search stop events, insert, update, and delete a stop event from a chosen origin node, change the isolation level, crash and recover each node (or all of them), replay the replication log, run the experiment scenarios, and run a consistency check across the three nodes.
 
 #### Prerequisites
 1. [Docker](https://docs.docker.com/get-docker/) and Docker Compose
@@ -71,8 +69,8 @@ If the nodes stay inconsistent after "Recover All and Replay", or the schema is 
 1. Make sure the app is running
 2. Run: 
 ```bash
-npm migrate    # migrate schema 
-npm repair:log # repair replication log 
+npm run migrate    # migrate schema 
+npm run repair:log # repair replication log 
 npm run verify 
 ```
 
@@ -80,16 +78,44 @@ npm run verify
 ## Project structure
 
 ```
-app/
-  config/        node connections and isolation level
-  db/            fragmentation, transactions, consistency checks
-  failure/       node crash simulator
-  replication/   replicator and replay worker
-  routes/        REST API
-  public/        web UI
-  scenarios.js   built-in test scenarios
-scripts/         data loader, migration, repair, verification, test scripts
-deploy/          per-VM docker compose file
-docs/results/    generated test results
-schema.sql       table definitions run on each node at startup
+STADVDB-MCO2/
+├── app/
+│   ├── config/
+│   │   └── nodes.js
+│   ├── db/
+│   │   ├── consistency.js
+│   │   ├── fragmentation.js
+│   │   └── transaction.js
+│   ├── failure/
+│   │   └── simulator.js
+│   ├── public/
+│   │   ├── assets/
+│   │   │   └── train.gif
+│   │   ├── app.js
+│   │   ├── index.html
+│   │   └── styles.css
+│   ├── replication/
+│   │   ├── replay.js                 
+│   │   └── replicator.js
+│   ├── routes/
+│   │   └── api.js                   
+│   ├── scenarios.js
+│   └── server.js
+├── deploy/
+│   └── docker-compose.node.yaml
+├── docs/
+│   └── results/
+├── scripts/
+│   ├── load_data.js
+│   ├── migrate_schema.js
+│   ├── repair_replication_log.js
+│   ├── test_cases.js
+│   ├── test_concurrency.js
+│   ├── test_failure_recovery.js
+│   └── verify_consistency.js
+├── .env.example
+├── Dockerfile
+├── docker-compose.yaml                
+├── package.json
+└── schema.sql                         
 ```
