@@ -1,10 +1,8 @@
-#!/usr/bin/env node
-// Repairs replication_log rows that were written with the wrong target_node / status (the symptom:
-// "Recover All and Replay" finishes but the nodes stay inconsistent).
+// Repairs replication_log rows that were written with the wrong target_node / status  
 //
-// A log row is stored on the node that WAS reachable and must target the OTHER replica of its row.
-// Rows whose target_node is anything else are reset to the correct target and re-queued as PENDING.
-// Replays are version-checked, so re-queueing a row that was in fact already applied is harmless.
+// A log row is stored on the node that WAS reachable and must target the OTHER replica of its row 
+// Rows whose target_node is anything else are reset to the correct target and re-queued as PENDING 
+// Replays are version-checked, so re-queueing a row that was in fact already applied is harmless 
 //
 //   node scripts/repair_replication_log.js          then press "Recover All and Replay" (or run with --replay)
 //   node scripts/repair_replication_log.js --replay also calls POST /api/recover-all on the running app

@@ -1,5 +1,5 @@
-// Consistency verification. This is an administrator check, so it reads the databases
-// directly (ignoring simulated crashes) and compares fragments with the central node.
+// Consistency verification 
+// Reads db directly (ignoring simulated crashes) and compares fragments with the central node 
 const { pools, NODE_IDS } = require('../config/nodes');
 const sim = require('../failure/simulator');
 const { fragmentPredicate } = require('./fragmentation');

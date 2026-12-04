@@ -1,5 +1,6 @@
-// Pre-built experiments: the 3 concurrency cases (Step 3), the 4 failure/recovery cases + global crash (Step 4),
-// and a throughput benchmark used to justify the isolation level. Each returns a structured report.
+// Pre-built experiments - the 3 concurrency cases, the 4 failure/recovery cases, global crash,
+// and a throughput benchmark used to justify the isolation level
+// each returns a structured report 
 const { pools, getIsolation } = require('./config/nodes');
 const sim = require('./failure/simulator');
 const rep = require('./replication/replicator');
@@ -35,7 +36,7 @@ async function finish(r, extra = {}) {
   return Object.assign(r, extra);
 }
 
-// ---------------- Step 3: concurrency control ----------------
+// Concurrency control 
 async function concurrencyCase1() {
   const r = newReport('concurrency-case1', 'Concurrent transactions at Nodes 1, 2 and 3 read the same data item');
   await reset();
@@ -102,7 +103,7 @@ async function concurrencyCase3() {
   return r;
 }
 
-// ---------------- Step 4: failure and recovery ----------------
+// Failure and Recovery 
 // Cases 1 & 3: replication to the other replica fails because it is down. The write still succeeds on the
 // reachable replica, and the change is queued in replication_log. The crashed node is left down.
 async function failureWhileReplicating(name, description, { crashNode, origin, parity }) {
@@ -192,7 +193,7 @@ async function globalCrash() {
   return r;
 }
 
-// ---------------- Isolation-level benchmark ----------------
+// Isolation-level benchmark 
 async function benchmark({ clients = 20, ops = 200, writeRatio = 0.3, hotKeys = 10 } = {}) {
   const r = newReport('benchmark', `${clients} concurrent clients, ${ops} operations, ${Math.round(writeRatio * 100)}% writes on ${hotKeys} hot rows`);
   await reset();
@@ -209,8 +210,16 @@ async function benchmark({ clients = 20, ops = 200, writeRatio = 0.3, hotKeys = 
       const origin = 1 + Math.floor(Math.random() * 3);
       const s = Date.now();
       try {
-        if (Math.random() < writeRatio) { await rep.writeRow({ op: 'UPDATE', key, data: { arrival_delay_min: Math.floor(Math.random() * 60) }, origin }); stat.writes++; }
-        else { await rep.readRow(key, { origin }); stat.reads++; }
+        if (Math.random() < writeRatio) { 
+          await rep.writeRow({ 
+            op: 'UPDATE', key, data: { arrival_delay_min: Math.floor(Math.random() * 60) }, origin 
+          }); 
+          stat.writes++; 
+        }
+        else { 
+          await rep.readRow(key, { origin }); 
+          stat.reads++; 
+        }
         stat.latencies.push(Date.now() - s);
       } catch (_) { stat.errors++; }
     }
@@ -233,12 +242,26 @@ const SCENARIOS = {
   'concurrency-case1': () => concurrencyCase1(),
   'concurrency-case2': () => concurrencyCase2(),
   'concurrency-case3': () => concurrencyCase3(),
-  'failure-case1': (p) => { const from = Number(p.from) === 3 ? 3 : 2; return failureWhileReplicating('failure-case1', `Replication from Node ${from} to the central node fails (central is down)`, { crashNode: 1, origin: from, parity: from === 2 ? 0 : 1 }); },
-  'failure-case2': (p) => { const from = Number(p.from) === 3 ? 3 : 2; return recoveryCase('failure-case2', `Central node recovers and replays the writes it missed (made at Nodes ${from === 2 ? '2 and 3' : '3 and 2'})`, { crashNode: 1, origins: [from, from === 2 ? 3 : 2], parity: from === 2 ? 0 : 1 }); },
-  'failure-case3': (p) => { const n = Number(p.node) === 3 ? 3 : 2; return failureWhileReplicating('failure-case3', `Replication from the central node to Node ${n} fails (Node ${n} is down)`, { crashNode: n, origin: 1, parity: n === 2 ? 0 : 1 }); },
-  'failure-case4': (p) => { const n = Number(p.node) === 3 ? 3 : 2; return recoveryCase('failure-case4', `Node ${n} recovers and replays the writes it missed from the central node`, { crashNode: n, origins: [1, 1], parity: n === 2 ? 0 : 1 }); },
+  'failure-case1': (p) => { 
+    const from = Number(p.from) === 3 ? 3 : 2; 
+    return failureWhileReplicating('failure-case1', `Replication from Node ${from} to the central node fails (central is down)`, { crashNode: 1, origin: from, parity: from === 2 ? 0 : 1 }); 
+  },
+  'failure-case2': (p) => { 
+    const from = Number(p.from) === 3 ? 3 : 2; 
+    return recoveryCase('failure-case2', `Central node recovers and replays the writes it missed (made at Nodes ${from === 2 ? '2 and 3' : '3 and 2'})`, { crashNode: 1, origins: [from, from === 2 ? 3 : 2], parity: from === 2 ? 0 : 1 }); 
+  },
+  'failure-case3': (p) => { 
+    const n = Number(p.node) === 3 ? 3 : 2; 
+    return failureWhileReplicating('failure-case3', `Replication from the central node to Node ${n} fails (Node ${n} is down)`, { crashNode: n, origin: 1, parity: n === 2 ? 0 : 1 }); 
+  },
+  'failure-case4': (p) => { 
+    const n = Number(p.node) === 3 ? 3 : 2; 
+    return recoveryCase('failure-case4', `Node ${n} recovers and replays the writes it missed from the central node`, { crashNode: n, origins: [1, 1], parity: n === 2 ? 0 : 1 }); 
+  },
   'global-crash': () => globalCrash(),
-  benchmark: (p) => benchmark({ clients: Number(p.clients) || 20, ops: Number(p.ops) || 200, writeRatio: p.writeRatio !== undefined ? Number(p.writeRatio) : 0.3 }),
+  benchmark: (p) => benchmark({ 
+    clients: Number(p.clients) || 20, ops: Number(p.ops) || 200, writeRatio: p.writeRatio !== undefined ? Number(p.writeRatio) : 0.3 
+  }),
 };
 
 module.exports = { SCENARIOS, reset };

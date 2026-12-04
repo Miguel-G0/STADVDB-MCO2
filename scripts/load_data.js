@@ -1,5 +1,4 @@
-#!/usr/bin/env node
-// Loads the distributed database.
+ // Loads the distributed database.
 //
 //   node scripts/load_data.js --csv path/to/services-2025.csv [--limit 200000] [--reset]
 //       Reads the raw Dutch railway CSV and writes ALL rows to Node 1 and each row's

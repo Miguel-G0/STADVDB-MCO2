@@ -91,7 +91,7 @@ async function writeRow(opts) {
 
     const txns = [];
     try {
-      // Phase 1: open + lock the row on every reachable replica, in fixed order.
+      // Phase 1 - open and lock the row on every reachable replica, in fixed order.
       for (const n of up) txns.push(await openTxn(n, isolation));
       const cur = {};
       for (const t of txns) {
@@ -107,8 +107,8 @@ async function writeRow(opts) {
       const image = { stop_event_key: key };
       if (op !== 'DELETE') for (const f of FIELDS) image[f] = changes[f] !== undefined ? changes[f] : (base[f] ?? null);
 
-      // Phase 2 (deferred): modify the coordinator replica only, and in the SAME local transaction write a
-      // PENDING redo record for EVERY other replica (reachable or not).
+      // Phase 2 (deferred) - modify the coordinator replica only
+      // in the SAME local transaction write a PENDING redo record for EVERY other replica (reachable or not) 
       const primary = txns[0];
       const others = replicas.filter((n) => n !== primary.node);
       await applyVersioned(primary.conn, op, image, newVersion, { strictInsert: op === 'INSERT' });
@@ -117,20 +117,22 @@ async function writeRow(opts) {
         await queueLog(primary.conn, { txnId, op, key, image, version: newVersion, source: primary.node, target: d });
       }
 
-      // COMMIT POINT: data change + all redo records become durable atomically. A failure up to here rolls
-      // everything back (and may be retried by withRetry); nothing has touched any other replica yet.
+      // COMMIT POINT - data change and all redo records become durable atomically
+      // a failure up to here rolls everything back (and may be retried by withRetry)
+      // nothing has touched any other replica yet.
       await primary.commit();
 
-      // Phase 3 (redo): apply to the remaining reachable replicas. From here on the outcome is decided, so
-      // errors must NOT propagate (a retry would create a second version): a failed replica keeps its
-      // PENDING entry and is completed by the replay worker.
+      // Phase 3 (redo) - apply to the remaining reachable replicas
+      // from here on the outcome is decided; errors must NOT propagate (a retry would create a second version) 
+      // a failed replica keeps its PENDING entry and is completed by the replay worker 
       const appliedOn = [primary.node];
       for (const t of txns.slice(1)) {
         try {
           await applyVersioned(t.conn, op, image, newVersion);
           await t.commit();
         } catch (_) {
-          await t.rollback();                // no-op if commit() already rolled back and released
+          // no-op if commit() already rolled back and released
+          await t.rollback();                
           continue;
         }
         appliedOn.push(t.node);
@@ -142,7 +144,8 @@ async function writeRow(opts) {
         committedAt: Date.now(), ms: Date.now() - t0,
       };
     } finally {
-      for (const t of txns) await t.rollback();   // no-op for committed transactions
+      // no-op for committed transactions
+      for (const t of txns) await t.rollback();   
     }
   });
 }
@@ -167,7 +170,8 @@ async function readRow(keyIn, opts = {}) {
       let secondRead = null;
       if (holdMs) {
         await sleep(holdMs);
-        const [r2] = await t.conn.query(SQL, [key]);   // second read in the same transaction
+        // second read in the same transaction
+        const [r2] = await t.conn.query(SQL, [key]);   
         secondRead = r2[0] || null;
       }
       await t.commit();

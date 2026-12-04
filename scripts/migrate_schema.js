@@ -1,9 +1,7 @@
-#!/usr/bin/env node
-// Brings the tables on all three nodes up to the shape the application code expects, WITHOUT losing data.
-// Safe to run any number of times (it only adds what is missing).
+ // Brings the tables on all three nodes up to the shape the application code expects, WITHOUT losing data 
 //
-//   replication_log needs:  attempts, applied_at, last_error, and status ENUM('PENDING','APPLIED','FAILED')
-//   stop_event needs:       version, updated_at
+//   replication_log:  attempts, applied_at, last_error, and status ENUM('PENDING','APPLIED','FAILED')
+//   stop_event:       version, updated_at
 //
 //   node scripts/migrate_schema.js        (or: npm run migrate)
 const { pools, NODE_IDS } = require('../app/config/nodes');

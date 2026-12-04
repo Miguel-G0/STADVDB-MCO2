@@ -1,5 +1,5 @@
-// Transaction helpers: open a transaction on a node at a given isolation level,
-// honour the failure simulator, and retry deadlock victims.
+// Transaction helpers
+// Open a transaction on a node at a given isolation level, honor the failure simulator, and retry deadlock victims 
 const { pools, ISOLATION_LEVELS } = require('../config/nodes');
 const sim = require('../failure/simulator');
 
@@ -21,7 +21,8 @@ async function openTxn(node, isolation) {
     conn,
     async commit() {
       try {
-        sim.assertUp(node);            // a crash before commit aborts the in-flight transaction
+        // a crash before commit aborts the ongoing transaction
+        sim.assertUp(node);            
         await conn.commit();
       } catch (e) {
         try { await conn.rollback(); } catch (_) { /* ignore */ }
@@ -31,7 +32,8 @@ async function openTxn(node, isolation) {
       release();
     },
     async rollback() {
-      if (done) return;                // no-op after commit
+      // no-op after commit
+      if (done) return;                
       try { await conn.rollback(); } catch (_) { /* ignore */ }
       release();
     },

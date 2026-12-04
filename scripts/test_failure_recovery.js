@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // TEST SCRIPT 2 - Failure and recovery simulation (Step 4)
 //
 // Crashes nodes (and the whole system) while transactions are running, then recovers them and checks - from

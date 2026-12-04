@@ -1,5 +1,3 @@
-# Local development: 3 MySQL nodes + the web app on one machine.
-# For the real deployment use deploy/docker-compose.node.yaml on three separate VMs.
 x-mysql: &mysql
   image: mysql:8.0
   command: --max_connections=300 --innodb_lock_wait_timeout=20

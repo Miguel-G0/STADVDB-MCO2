@@ -1,5 +1,4 @@
-#!/usr/bin/env node
-// Prints the consistency report (row counts + checksums per fragment) and exits non-zero on mismatch.
+ // Prints the consistency report (row counts + checksums per fragment) and exits non-zero on mismatch.
 const url = process.env.APP_URL || 'http://localhost:3000';
 (async () => {
   const res = await fetch(`${url}/api/consistency`);

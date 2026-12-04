@@ -1,6 +1,5 @@
-#!/usr/bin/env node
-// Runs every experiment against the running web app, once per isolation level, and writes the
-// evidence for the report to docs/results/ (JSON + Markdown tables).
+ // Runs every experiment against the running web app, once per isolation level, and writes the
+// evidence for the report to docs/results/ (JSON + Markdown tables) 
 //   node scripts/test_cases.js [--url http://localhost:3000] [--levels "READ COMMITTED,SERIALIZABLE"] [--clients 20] [--ops 200]
 const fs = require('fs');
 const path = require('path');

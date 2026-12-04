@@ -1,5 +1,4 @@
-#!/usr/bin/env node
-// TEST SCRIPT 1 - Concurrent update and replication simulation (Step 3)
+ // TEST SCRIPT 1 - Concurrent update and replication simulation (Step 3)
 //
 // Runs the three required concurrency cases against the running web app, once per isolation level, and
 // checks - independently of the app's built-in scenario code - that every transaction mix leaves the

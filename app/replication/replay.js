@@ -1,4 +1,5 @@
-// Recovery: replay the outbox entries (PENDING / FAILED) towards nodes that are reachable again.
+// Recovery
+// replay the outbox entries (PENDING / FAILED) towards nodes that are reachable again.
 const { pools, NODE_IDS } = require('../config/nodes');
 const sim = require('../failure/simulator');
 const { openTxn } = require('../db/transaction');
@@ -9,14 +10,16 @@ let running = false;
 async function replayPending({ limit = 1000 } = {}) {
   const report = { applied: 0, failed: 0, skipped: 0, details: [] };
   for (const src of NODE_IDS) {
-    if (sim.isDown(src)) continue;                       // a down node cannot send its log
+    // a down node cannot send its log
+    if (sim.isDown(src)) continue;                       
     let entries;
     try {
       [entries] = await pools[src].query(
         "SELECT * FROM replication_log WHERE status IN ('PENDING','FAILED') ORDER BY log_id LIMIT ?", [limit]);
     } catch (_) { continue; }
 
-    const blocked = new Set();                           // keep per-target ordering: stop at first failure
+    const blocked = new Set();
+    // keep per-target ordering; stop at first failure                           
     for (const e of entries) {
       if (sim.isDown(e.target_node) || blocked.has(e.target_node)) { report.skipped++; continue; }
       const payload = typeof e.payload === 'string' ? JSON.parse(e.payload) : e.payload;
@@ -59,7 +62,7 @@ async function pendingSummary() {
   return summary;
 }
 
-// Retry until the outbox is empty (or no more progress can be made).
+// Retry until the outbox is empty (or no more progress can be made) 
 async function drain(maxRounds = 5) {
   const total = { applied: 0, failed: 0, rounds: 0 };
   for (let i = 0; i < maxRounds; i++) {
@@ -70,7 +73,7 @@ async function drain(maxRounds = 5) {
   return total;
 }
 
-// Recovery of one node: bring it back, replay what it missed, report the result.
+// Recovery of one node - bring it back, replay what it missed, then report the result 
 async function recoverNode(n) {
   const pendingBefore = await pendingSummary();
   sim.recover(n);

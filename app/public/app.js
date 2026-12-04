@@ -3,7 +3,6 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ownerOf = (k) => (Number(k) % 2 === 0 ? 2 : 3);
 
-// The UI uses lowercase option values; the backend expects MySQL level names.
 const ISO = { read_uncommitted: 'READ UNCOMMITTED', read_committed: 'READ COMMITTED', read_repeatable: 'REPEATABLE READ', serializable: 'SERIALIZABLE' };
 const ISO_REV = Object.fromEntries(Object.entries(ISO).map(([k, v]) => [v, k]));
 const CANCELLED = { unchanged: '', no: '0', yes: '1' };
@@ -29,7 +28,7 @@ const state = {
   history: [], histSel: new Set(),
 };
 
-/* ================================================================ api + feedback */
+/* api and feedback */
 async function api(method, url, body) {
   const res = await fetch('/api' + url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const data = await res.json().catch(() => ({}));
@@ -61,7 +60,7 @@ function setBadge(kind, text) {
   }
 }
 
-/* Results are shown in two layers: a one-line bar that is always in view, and a details drawer. */
+/* Results are shown in a one-line bar that is always in view and a details drawer */
 function setDrawer(open) {
   drawer.classList.toggle('open', open);
   document.body.classList.toggle('drawer-open', open);
@@ -84,7 +83,7 @@ function syncRaw() {
   $('#toggleRaw').textContent = state.raw ? 'Hide raw JSON' : 'Raw JSON';
 }
 
-/* ================================================================ result rendering */
+/* result rendering */
 const json = (d) => `<pre>${esc(JSON.stringify(d, null, 2))}</pre>`;
 const chips = (arr) => (arr && arr.length ? arr.map((n) => `<span class="chip">Node ${esc(n)}</span>`).join('') : '<span class="muted">none</span>');
 const kv = (pairs) => `<dl class="kv">${pairs.filter((p) => p[1] !== undefined).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>`;
@@ -213,7 +212,7 @@ function renderError(e) {
   syncRaw();
 }
 
-/* ================================================================ busy wrapper */
+/* busy wrapper */
 async function busy(btn, fn, { runningText } = {}) {
   if (state.busy) return;
   state.busy = true;
@@ -227,7 +226,7 @@ async function busy(btn, fn, { runningText } = {}) {
   }
 }
 
-/* ================================================================ transaction form */
+/* transaction form */
 const OPS = {
   read:   { label: 'Run read',   hint: 'Read a row. It is served by the connected node if it holds the key, otherwise by another replica.', key: true,       fields: false },
   insert: { label: 'Run insert', hint: 'Insert a new row. Leave the key empty to generate one. Date and station are required.',              key: 'optional', fields: true },
@@ -301,7 +300,7 @@ async function runOp() {
   }
 }
 
-/* ================================================================ cluster status (one card per node) */
+/* cluster status (one card per node) */
 function setPill(card, cls, text) {
   const p = $('[data-role=state]', card);
   p.className = 'pill ' + cls; p.textContent = text;
@@ -350,7 +349,7 @@ function toggleNode(id) {
   });
 }
 
-/* ================================================================ browse + log */
+/*  browse + log */
 async function loadRows() {
   const node = $('#browse_node').value || originSel.value;
   const tbody = $('#rows tbody');
@@ -374,7 +373,7 @@ async function loadLog(quiet) {
   } catch (e) { if (!quiet) renderError(e); }
 }
 
-/* ================================================================ experiments */
+/* experiments */
 const EXPERIMENTS = [
   { title: 'Concurrency', sub: 'Transactions at Nodes 1, 2 and 3 working on the same row.', items: [
     { id: 'concurrency-case1', name: 'Case 1: concurrent reads', desc: 'Three nodes read the same row at once.' },
@@ -426,7 +425,7 @@ async function runScenario(btn) {
   }
 }
 
-/* ================================================================ isolation comparison */
+/* isolation comparison */
 async function runCompare() {
   const levels = $$('.cmp-level:checked').map((c) => c.value), cases = $$('.cmp-case:checked').map((c) => c.value);
   if (!levels.length || !cases.length) return toast('Pick at least one level and one case', true);
@@ -461,7 +460,7 @@ async function runCompare() {
   toast('Comparison finished');
 }
 
-/* ================================================================ history */
+/* history */
 const HKEY = 'railway-history-v2';
 function loadHistory() { try { state.history = JSON.parse(localStorage.getItem(HKEY) || '[]'); } catch (_) { state.history = []; } }
 function saveHistory() {
@@ -519,7 +518,7 @@ function exportMarkdown() {
   download(`railway-report-${Date.now()}.md`, md, 'text/markdown'); toast(`Exported ${list.length} run(s)`);
 }
 
-/* ================================================================ tabs */
+/* tabs */
 function showTab(name) {
   state.tab = name;
   $$('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
@@ -529,7 +528,7 @@ function showTab(name) {
   if (name === 'history') renderHistory();
 }
 
-/* ================================================================ events */
+/* events */
 document.addEventListener('click', (ev) => {
   const t = ev.target.closest('button, tr[data-key], tr[data-h], input[data-hsel]'); if (!t) return;
 
@@ -599,10 +598,10 @@ isoSel.addEventListener('change', async () => {
   try { await api('POST', '/config', { isolation: ISO[isoSel.value] }); toast(`Isolation set to ${ISO[isoSel.value]}`); } catch (err) { renderError(err); }
 });
 
-/* ================================================================ init */
+/* init */
 loadHistory(); updateHistCount();
 buildExperiments();
-showTab('txn');            // normalises the markup (two tabs start as "active")
+showTab('txn');            // normalises markup (two tabs start as "active")
 setOp('read');
 api('GET', '/status').then((s) => { document.title += ' - Node ' + s.localNode; }).catch(() => {});
 refresh(); loadLog(true); setInterval(refresh, 4000);
