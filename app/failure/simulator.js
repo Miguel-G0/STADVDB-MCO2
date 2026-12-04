@@ -1,4 +1,3 @@
-// Soft failure simulator
 // A "crashed" node refuses every new transaction and aborts ongoing transactions at commit time 
 // The underlying MySQL container keeps running so the report can still inspect its state 
 const down = new Set();
